@@ -1,0 +1,34 @@
+name: Verify in-app update discovery
+on:
+  push:
+    branches: [verify/in-app-update-108]
+    paths: ['.github/workflows/verify-in-app-update.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect updater and version bridge
+        run: |
+          python3 - <<'PY'
+          import zipfile,re,hashlib,json
+          from pathlib import Path
+          m=json.loads(Path('graphify-out/MEDLOG_MANIFEST.json').read_text())
+          print('Graph freshness:', hashlib.sha256(Path('medlog.zip').read_bytes()).hexdigest()==m['medlog_zip_sha256'])
+          with zipfile.ZipFile('medlog.zip') as z:
+            for name in ['lib/app_update.dart','tool/patch_android.py']:
+              print('===',name,'===')
+              s=z.read(name).decode()
+              if name.endswith('.dart'):
+                print(s)
+              else:
+                lines=s.splitlines()
+                indices=set()
+                for i,line in enumerate(lines):
+                  if re.search(r'versionCode|versionName|buildNumber|packageInfo|version_code|version_name',line,re.I):
+                    indices.update(range(max(0,i-3),min(len(lines),i+4)))
+                for i in sorted(indices): print(i+1,lines[i])
+          PY
