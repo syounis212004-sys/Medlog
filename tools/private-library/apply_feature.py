@@ -15,7 +15,6 @@ def apply(app):
     lib=app/'lib/library.dart'
     source=lib.read_text()
     source=replace_once(source,'Future<void> importLocalBook(List<String> paths) async {','Future<void> importLocalBook(List<String> paths, {String? expectedId, bool replaceExisting = true}) async {')
-    anchor="       final zip = ZipDecoder().decodeBytes(await File(path).readAsBytes());"
     # Only edit the importer segment, never another ZIP consumer.
     start=source.index('Future<void> importLocalBook(')
     end=source.index('bool _localBookImporting = false;',start)
@@ -24,7 +23,7 @@ def apply(app):
           if (expectedId != null && (zip.files.length > 32 || zip.files.fold<int>(0, (n, f) => n + f.size) > 256 * 1024 * 1024)) {
             throw const FormatException('Cloud book is too large to import safely');
           }''')
-    part=replace_once(part,"       final data = <String, Uint8List>{};","""       if (expectedId != null && id != expectedId) throw const FormatException('Cloud book ID mismatch');
+    part=replace_once(part,"      final data = <String, Uint8List>{};","""      if (expectedId != null && id != expectedId) throw const FormatException('Cloud book ID mismatch');
       if (!replaceExisting && packs.any((p) => p.id == id || p.id == imageId)) {
         throw const FormatException('Book already installed; explicit replacement required');
       }
