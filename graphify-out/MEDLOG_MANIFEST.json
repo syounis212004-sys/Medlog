@@ -1,7 +1,7 @@
 {
   "graphify_version": "0.9.121",
-  "source_commit": "60c29bae248880d675bf5471f8866f160610fb20",
-  "medlog_zip_sha256": "a749d9562daaf260c0e4429dc6d927b887fd7709fb4602cba03708b425e5c1fa",
+  "source_commit": "dcbfcf99f429c38db63eacdbfcdcfdd74b5d0fb1",
+  "medlog_zip_sha256": "92f3b3c3ae6a44f003a31da696d9bf2466dbc92926759c7f74df79e397e81303",
   "archive_root": ".",
   "dart_files_staged": 157,
   "files_staged": 173,
