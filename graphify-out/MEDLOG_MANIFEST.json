@@ -1,12 +1,12 @@
 {
   "graphify_version": "0.9.121",
-  "source_commit": "938b8659b4cd20748a8c5d62221e8bdd4dfa7ae1",
-  "medlog_zip_sha256": "31080d92a6e693376bfc8ea1300707edbff0080debe15515964961edec8cbb5f",
+  "source_commit": "60c29bae248880d675bf5471f8866f160610fb20",
+  "medlog_zip_sha256": "a749d9562daaf260c0e4429dc6d927b887fd7709fb4602cba03708b425e5c1fa",
   "archive_root": ".",
-  "dart_files_staged": 154,
-  "files_staged": 169,
-  "nodes": 10025,
-  "edges": 12695,
+  "dart_files_staged": 157,
+  "files_staged": 173,
+  "nodes": 10124,
+  "edges": 12812,
   "scope": "static code analysis; binary assets, secrets, generated dependencies and semantic document extraction excluded",
   "files": [
     {
@@ -658,6 +658,18 @@
       "archive_path": "tool/check_icons.py"
     },
     {
+      "path": "source/lib/private_cloud_library.dart",
+      "archive_path": "lib/private_cloud_library.dart"
+    },
+    {
+      "path": "source/lib/screens_private_library.dart",
+      "archive_path": "lib/screens_private_library.dart"
+    },
+    {
+      "path": "source/test/private_cloud_library_test.dart",
+      "archive_path": "test/private_cloud_library_test.dart"
+    },
+    {
       "path": ".github/workflows/blank.yml",
       "repository_path": ".github/workflows/blank.yml"
     },
@@ -668,6 +680,10 @@
     {
       "path": ".github/workflows/medlog-graphify.yml",
       "repository_path": ".github/workflows/medlog-graphify.yml"
+    },
+    {
+      "path": ".github/workflows/private-library-dev.yml",
+      "repository_path": ".github/workflows/private-library-dev.yml"
     },
     {
       "path": "library/LICENSE-CONTENT.md",
