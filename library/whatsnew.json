@@ -361,5 +361,15 @@
    "Fixed the case PDF export that failed with \"Widget won't fit into the page as its height ... exceed a page height\" when a case had a long section (for example a long history, examination text, reasoning, a long list of learning points, or a long investigation result). Any block longer than one page is now split over pages; short blocks still stay together with their heading, and the text is printed in full",
    "A table with a very long cell is printed as stacked lines (red rows stay red) instead of failing. No medical content or logic was changed"
   ]
+ },
+ "5.10.11": {
+  "en": [
+   "Private cloud library for your personal medical books. Connect with a read-only token and download compatible books for offline use.",
+   "Verified downloads, resume support where available, and confirmation before replacing an installed book."
+  ],
+  "ar": [
+   "مكتبة سحابية خاصة بكتبك الطبية الشخصية، مع اتصال بمفتاح قراءة فقط وتنزيل الكتب المتوافقة للقراءة دون إنترنت.",
+   "التحقق من سلامة التنزيل، ودعم الاستكمال عند توفره، وطلب التأكيد قبل استبدال كتاب مثبت."
+  ]
  }
 }
