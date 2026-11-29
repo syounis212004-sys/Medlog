@@ -1,0 +1,689 @@
+{
+  "graphify_version": "0.9.121",
+  "source_commit": "938b8659b4cd20748a8c5d62221e8bdd4dfa7ae1",
+  "medlog_zip_sha256": "31080d92a6e693376bfc8ea1300707edbff0080debe15515964961edec8cbb5f",
+  "archive_root": ".",
+  "dart_files_staged": 154,
+  "files_staged": 169,
+  "nodes": 10025,
+  "edges": 12695,
+  "scope": "static code analysis; binary assets, secrets, generated dependencies and semantic document extraction excluded",
+  "files": [
+    {
+      "path": "source/README.md",
+      "archive_path": "README.md"
+    },
+    {
+      "path": "source/lib/error_log.dart",
+      "archive_path": "lib/error_log.dart"
+    },
+    {
+      "path": "source/lib/sheet_widgets.dart",
+      "archive_path": "lib/sheet_widgets.dart"
+    },
+    {
+      "path": "source/lib/i18n.dart",
+      "archive_path": "lib/i18n.dart"
+    },
+    {
+      "path": "source/lib/background_card.dart",
+      "archive_path": "lib/background_card.dart"
+    },
+    {
+      "path": "source/lib/med_terms.dart",
+      "archive_path": "lib/med_terms.dart"
+    },
+    {
+      "path": "source/lib/ph.dart",
+      "archive_path": "lib/ph.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_engine.dart",
+      "archive_path": "lib/ai/ai_engine.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_doc_widgets.dart",
+      "archive_path": "lib/ai/ai_doc_widgets.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_quality.dart",
+      "archive_path": "lib/ai/ai_quality.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_help.dart",
+      "archive_path": "lib/ai/ai_help.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_doc_api.dart",
+      "archive_path": "lib/ai/ai_doc_api.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_context.dart",
+      "archive_path": "lib/ai/ai_context.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_tools.dart",
+      "archive_path": "lib/ai/ai_tools.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_widgets.dart",
+      "archive_path": "lib/ai/ai_widgets.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_sources.dart",
+      "archive_path": "lib/ai/ai_sources.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_glossary.dart",
+      "archive_path": "lib/ai/ai_glossary.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_help_faq.dart",
+      "archive_path": "lib/ai/ai_help_faq.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_prefs.dart",
+      "archive_path": "lib/ai/ai_prefs.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_study_hooks.dart",
+      "archive_path": "lib/ai/ai_study_hooks.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_providers.dart",
+      "archive_path": "lib/ai/ai_providers.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_render.dart",
+      "archive_path": "lib/ai/ai_render.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_study_prompts.dart",
+      "archive_path": "lib/ai/ai_study_prompts.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_prompts.dart",
+      "archive_path": "lib/ai/ai_prompts.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_store.dart",
+      "archive_path": "lib/ai/ai_store.dart"
+    },
+    {
+      "path": "source/lib/ai/voice_input.dart",
+      "archive_path": "lib/ai/voice_input.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_study.dart",
+      "archive_path": "lib/ai/ai_study.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_cases.dart",
+      "archive_path": "lib/ai/ai_cases.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_exam.dart",
+      "archive_path": "lib/ai/ai_exam.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_library.dart",
+      "archive_path": "lib/ai/ai_library.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_privacy.dart",
+      "archive_path": "lib/ai/ai_privacy.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_api.dart",
+      "archive_path": "lib/ai/ai_api.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_fab.dart",
+      "archive_path": "lib/ai/ai_fab.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_quiz.dart",
+      "archive_path": "lib/ai/ai_quiz.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_case_payload.dart",
+      "archive_path": "lib/ai/ai_case_payload.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_fake.dart",
+      "archive_path": "lib/ai/ai_fake.dart"
+    },
+    {
+      "path": "source/lib/ai/ai_chat.dart",
+      "archive_path": "lib/ai/ai_chat.dart"
+    },
+    {
+      "path": "source/lib/screens_extras.dart",
+      "archive_path": "lib/screens_extras.dart"
+    },
+    {
+      "path": "source/lib/shift_handover.dart",
+      "archive_path": "lib/shift_handover.dart"
+    },
+    {
+      "path": "source/lib/drug_compare.dart",
+      "archive_path": "lib/drug_compare.dart"
+    },
+    {
+      "path": "source/lib/templates.dart",
+      "archive_path": "lib/templates.dart"
+    },
+    {
+      "path": "source/lib/screens_tools.dart",
+      "archive_path": "lib/screens_tools.dart"
+    },
+    {
+      "path": "source/lib/screens_ai_settings.dart",
+      "archive_path": "lib/screens_ai_settings.dart"
+    },
+    {
+      "path": "source/lib/lib_fts.dart",
+      "archive_path": "lib/lib_fts.dart"
+    },
+    {
+      "path": "source/lib/dose_calc.dart",
+      "archive_path": "lib/dose_calc.dart"
+    },
+    {
+      "path": "source/lib/review.dart",
+      "archive_path": "lib/review.dart"
+    },
+    {
+      "path": "source/lib/screens_library.dart",
+      "archive_path": "lib/screens_library.dart"
+    },
+    {
+      "path": "source/lib/choices_engine.dart",
+      "archive_path": "lib/choices_engine.dart"
+    },
+    {
+      "path": "source/lib/screens_ai_study.dart",
+      "archive_path": "lib/screens_ai_study.dart"
+    },
+    {
+      "path": "source/lib/screens_portfolio.dart",
+      "archive_path": "lib/screens_portfolio.dart"
+    },
+    {
+      "path": "source/lib/lib_text.dart",
+      "archive_path": "lib/lib_text.dart"
+    },
+    {
+      "path": "source/lib/screens_quiz.dart",
+      "archive_path": "lib/screens_quiz.dart"
+    },
+    {
+      "path": "source/lib/screens_search.dart",
+      "archive_path": "lib/screens_search.dart"
+    },
+    {
+      "path": "source/lib/book_text.dart",
+      "archive_path": "lib/book_text.dart"
+    },
+    {
+      "path": "source/lib/case_story.dart",
+      "archive_path": "lib/case_story.dart"
+    },
+    {
+      "path": "source/lib/anim_icons.dart",
+      "archive_path": "lib/anim_icons.dart"
+    },
+    {
+      "path": "source/lib/case_ui.dart",
+      "archive_path": "lib/case_ui.dart"
+    },
+    {
+      "path": "source/lib/sparks.dart",
+      "archive_path": "lib/sparks.dart"
+    },
+    {
+      "path": "source/lib/case_narrative.dart",
+      "archive_path": "lib/case_narrative.dart"
+    },
+    {
+      "path": "source/lib/plan_item.dart",
+      "archive_path": "lib/plan_item.dart"
+    },
+    {
+      "path": "source/lib/book_plan.dart",
+      "archive_path": "lib/book_plan.dart"
+    },
+    {
+      "path": "source/lib/qbank.dart",
+      "archive_path": "lib/qbank.dart"
+    },
+    {
+      "path": "source/lib/screens_calendar.dart",
+      "archive_path": "lib/screens_calendar.dart"
+    },
+    {
+      "path": "source/lib/main.dart",
+      "archive_path": "lib/main.dart"
+    },
+    {
+      "path": "source/lib/med_terms_extra.dart",
+      "archive_path": "lib/med_terms_extra.dart"
+    },
+    {
+      "path": "source/lib/rotation_plan.dart",
+      "archive_path": "lib/rotation_plan.dart"
+    },
+    {
+      "path": "source/lib/motion.dart",
+      "archive_path": "lib/motion.dart"
+    },
+    {
+      "path": "source/lib/day_planner.dart",
+      "archive_path": "lib/day_planner.dart"
+    },
+    {
+      "path": "source/lib/reasoning.dart",
+      "archive_path": "lib/reasoning.dart"
+    },
+    {
+      "path": "source/lib/screens_article.dart",
+      "archive_path": "lib/screens_article.dart"
+    },
+    {
+      "path": "source/lib/formulary.dart",
+      "archive_path": "lib/formulary.dart"
+    },
+    {
+      "path": "source/lib/reminders.dart",
+      "archive_path": "lib/reminders.dart"
+    },
+    {
+      "path": "source/lib/screens_ai_library.dart",
+      "archive_path": "lib/screens_ai_library.dart"
+    },
+    {
+      "path": "source/lib/quiz_gate.dart",
+      "archive_path": "lib/quiz_gate.dart"
+    },
+    {
+      "path": "source/lib/screens_ai_quality.dart",
+      "archive_path": "lib/screens_ai_quality.dart"
+    },
+    {
+      "path": "source/lib/screens_privacy.dart",
+      "archive_path": "lib/screens_privacy.dart"
+    },
+    {
+      "path": "source/lib/lib_quiz.dart",
+      "archive_path": "lib/lib_quiz.dart"
+    },
+    {
+      "path": "source/lib/study_screens.dart",
+      "archive_path": "lib/study_screens.dart"
+    },
+    {
+      "path": "source/lib/access.dart",
+      "archive_path": "lib/access.dart"
+    },
+    {
+      "path": "source/lib/ar_terms.dart",
+      "archive_path": "lib/ar_terms.dart"
+    },
+    {
+      "path": "source/lib/study_tools.dart",
+      "archive_path": "lib/study_tools.dart"
+    },
+    {
+      "path": "source/lib/privacy.dart",
+      "archive_path": "lib/privacy.dart"
+    },
+    {
+      "path": "source/lib/screens_study.dart",
+      "archive_path": "lib/screens_study.dart"
+    },
+    {
+      "path": "source/lib/case_templates.dart",
+      "archive_path": "lib/case_templates.dart"
+    },
+    {
+      "path": "source/lib/templates_data.dart",
+      "archive_path": "lib/templates_data.dart"
+    },
+    {
+      "path": "source/lib/screens_ref.dart",
+      "archive_path": "lib/screens_ref.dart"
+    },
+    {
+      "path": "source/lib/case_scores.dart",
+      "archive_path": "lib/case_scores.dart"
+    },
+    {
+      "path": "source/lib/sem.dart",
+      "archive_path": "lib/sem.dart"
+    },
+    {
+      "path": "source/lib/dosing.dart",
+      "archive_path": "lib/dosing.dart"
+    },
+    {
+      "path": "source/lib/ref_data.dart",
+      "archive_path": "lib/ref_data.dart"
+    },
+    {
+      "path": "source/lib/search_index.dart",
+      "archive_path": "lib/search_index.dart"
+    },
+    {
+      "path": "source/lib/library.dart",
+      "archive_path": "lib/library.dart"
+    },
+    {
+      "path": "source/lib/dose_context.dart",
+      "archive_path": "lib/dose_context.dart"
+    },
+    {
+      "path": "source/lib/screens_ai_tools.dart",
+      "archive_path": "lib/screens_ai_tools.dart"
+    },
+    {
+      "path": "source/lib/lib_glance.dart",
+      "archive_path": "lib/lib_glance.dart"
+    },
+    {
+      "path": "source/lib/focus_session.dart",
+      "archive_path": "lib/focus_session.dart"
+    },
+    {
+      "path": "source/lib/screens_ai_help.dart",
+      "archive_path": "lib/screens_ai_help.dart"
+    },
+    {
+      "path": "source/lib/screens_qbank.dart",
+      "archive_path": "lib/screens_qbank.dart"
+    },
+    {
+      "path": "source/lib/theme.dart",
+      "archive_path": "lib/theme.dart"
+    },
+    {
+      "path": "source/lib/book_tidy.dart",
+      "archive_path": "lib/book_tidy.dart"
+    },
+    {
+      "path": "source/lib/screens_dosing.dart",
+      "archive_path": "lib/screens_dosing.dart"
+    },
+    {
+      "path": "source/lib/core_topics.dart",
+      "archive_path": "lib/core_topics.dart"
+    },
+    {
+      "path": "source/lib/lib_plan.dart",
+      "archive_path": "lib/lib_plan.dart"
+    },
+    {
+      "path": "source/lib/screens_notebooks.dart",
+      "archive_path": "lib/screens_notebooks.dart"
+    },
+    {
+      "path": "source/lib/lib_user.dart",
+      "archive_path": "lib/lib_user.dart"
+    },
+    {
+      "path": "source/lib/clinical_terms.dart",
+      "archive_path": "lib/clinical_terms.dart"
+    },
+    {
+      "path": "source/lib/screens_calc.dart",
+      "archive_path": "lib/screens_calc.dart"
+    },
+    {
+      "path": "source/lib/quick_add.dart",
+      "archive_path": "lib/quick_add.dart"
+    },
+    {
+      "path": "source/lib/screens_choices.dart",
+      "archive_path": "lib/screens_choices.dart"
+    },
+    {
+      "path": "source/lib/calculators.dart",
+      "archive_path": "lib/calculators.dart"
+    },
+    {
+      "path": "source/lib/i18n_ar.dart",
+      "archive_path": "lib/i18n_ar.dart"
+    },
+    {
+      "path": "source/lib/ui.dart",
+      "archive_path": "lib/ui.dart"
+    },
+    {
+      "path": "source/lib/screens_trainer.dart",
+      "archive_path": "lib/screens_trainer.dart"
+    },
+    {
+      "path": "source/lib/screens_ai_cases.dart",
+      "archive_path": "lib/screens_ai_cases.dart"
+    },
+    {
+      "path": "source/lib/lib_sheet.dart",
+      "archive_path": "lib/lib_sheet.dart"
+    },
+    {
+      "path": "source/lib/data.dart",
+      "archive_path": "lib/data.dart"
+    },
+    {
+      "path": "source/lib/pdf_export.dart",
+      "archive_path": "lib/pdf_export.dart"
+    },
+    {
+      "path": "source/lib/app_update.dart",
+      "archive_path": "lib/app_update.dart"
+    },
+    {
+      "path": "source/lib/settings_widgets.dart",
+      "archive_path": "lib/settings_widgets.dart"
+    },
+    {
+      "path": "source/lib/screens_home.dart",
+      "archive_path": "lib/screens_home.dart"
+    },
+    {
+      "path": "source/lib/secure_kv.dart",
+      "archive_path": "lib/secure_kv.dart"
+    },
+    {
+      "path": "source/lib/focus.dart",
+      "archive_path": "lib/focus.dart"
+    },
+    {
+      "path": "source/lib/goals_signoff.dart",
+      "archive_path": "lib/goals_signoff.dart"
+    },
+    {
+      "path": "source/lib/case_extras.dart",
+      "archive_path": "lib/case_extras.dart"
+    },
+    {
+      "path": "source/lib/mock_exam.dart",
+      "archive_path": "lib/mock_exam.dart"
+    },
+    {
+      "path": "source/lib/templates_user.dart",
+      "archive_path": "lib/templates_user.dart"
+    },
+    {
+      "path": "source/lib/rotation_bar.dart",
+      "archive_path": "lib/rotation_bar.dart"
+    },
+    {
+      "path": "source/lib/home_hero.dart",
+      "archive_path": "lib/home_hero.dart"
+    },
+    {
+      "path": "source/lib/screens_cases.dart",
+      "archive_path": "lib/screens_cases.dart"
+    },
+    {
+      "path": "source/lib/screens_images.dart",
+      "archive_path": "lib/screens_images.dart"
+    },
+    {
+      "path": "source/lib/screens_learn.dart",
+      "archive_path": "lib/screens_learn.dart"
+    },
+    {
+      "path": "source/lib/exam_engine.dart",
+      "archive_path": "lib/exam_engine.dart"
+    },
+    {
+      "path": "source/lib/ui_kit.dart",
+      "archive_path": "lib/ui_kit.dart"
+    },
+    {
+      "path": "source/lib/recall_screen.dart",
+      "archive_path": "lib/recall_screen.dart"
+    },
+    {
+      "path": "source/lib/screens_ai_quiz.dart",
+      "archive_path": "lib/screens_ai_quiz.dart"
+    },
+    {
+      "path": "source/lib/plan_scope.dart",
+      "archive_path": "lib/plan_scope.dart"
+    },
+    {
+      "path": "source/lib/case_pdf.dart",
+      "archive_path": "lib/case_pdf.dart"
+    },
+    {
+      "path": "source/lib/app_lock.dart",
+      "archive_path": "lib/app_lock.dart"
+    },
+    {
+      "path": "source/lib/screens_review.dart",
+      "archive_path": "lib/screens_review.dart"
+    },
+    {
+      "path": "source/lib/settings_tuner.dart",
+      "archive_path": "lib/settings_tuner.dart"
+    },
+    {
+      "path": "source/lib/screens_calc_scores.dart",
+      "archive_path": "lib/screens_calc_scores.dart"
+    },
+    {
+      "path": "source/lib/screens_access.dart",
+      "archive_path": "lib/screens_access.dart"
+    },
+    {
+      "path": "source/lib/screens_exam.dart",
+      "archive_path": "lib/screens_exam.dart"
+    },
+    {
+      "path": "source/lib/screens_skills.dart",
+      "archive_path": "lib/screens_skills.dart"
+    },
+    {
+      "path": "source/lib/score_engine.dart",
+      "archive_path": "lib/score_engine.dart"
+    },
+    {
+      "path": "source/lib/widgets.dart",
+      "archive_path": "lib/widgets.dart"
+    },
+    {
+      "path": "source/lib/screens_case_extras.dart",
+      "archive_path": "lib/screens_case_extras.dart"
+    },
+    {
+      "path": "source/lib/patient_kind.dart",
+      "archive_path": "lib/patient_kind.dart"
+    },
+    {
+      "path": "source/lib/shortcuts.dart",
+      "archive_path": "lib/shortcuts.dart"
+    },
+    {
+      "path": "source/lib/screens_ai_chat.dart",
+      "archive_path": "lib/screens_ai_chat.dart"
+    },
+    {
+      "path": "source/lib/focus_pill.dart",
+      "archive_path": "lib/focus_pill.dart"
+    },
+    {
+      "path": "source/lib/app_icons.dart",
+      "archive_path": "lib/app_icons.dart"
+    },
+    {
+      "path": "source/lib/screens_reasoning.dart",
+      "archive_path": "lib/screens_reasoning.dart"
+    },
+    {
+      "path": "source/lib/topic_pick.dart",
+      "archive_path": "lib/topic_pick.dart"
+    },
+    {
+      "path": "source/lib/focus_service.dart",
+      "archive_path": "lib/focus_service.dart"
+    },
+    {
+      "path": "source/pubspec.yaml",
+      "archive_path": "pubspec.yaml"
+    },
+    {
+      "path": "source/tool/run_tests.sh",
+      "archive_path": "tool/run_tests.sh"
+    },
+    {
+      "path": "source/tool/icons/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+      "archive_path": "tool/icons/res/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+      "path": "source/tool/icons/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "archive_path": "tool/icons/res/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+      "path": "source/tool/icons/res/values/ic_launcher_background.xml",
+      "archive_path": "tool/icons/res/values/ic_launcher_background.xml"
+    },
+    {
+      "path": "source/tool/patch_android.py",
+      "archive_path": "tool/patch_android.py"
+    },
+    {
+      "path": "source/tool/check_icons.py",
+      "archive_path": "tool/check_icons.py"
+    },
+    {
+      "path": ".github/workflows/blank.yml",
+      "repository_path": ".github/workflows/blank.yml"
+    },
+    {
+      "path": ".github/workflows/build-3.yml",
+      "repository_path": ".github/workflows/build-3.yml"
+    },
+    {
+      "path": ".github/workflows/medlog-graphify.yml",
+      "repository_path": ".github/workflows/medlog-graphify.yml"
+    },
+    {
+      "path": "library/LICENSE-CONTENT.md",
+      "repository_path": "library/LICENSE-CONTENT.md"
+    },
+    {
+      "path": "library/SOURCES-clinical-essentials.md",
+      "repository_path": "library/SOURCES-clinical-essentials.md"
+    },
+    {
+      "path": "library/qbanks/PROMPT_FOR_AI.md",
+      "repository_path": "library/qbanks/PROMPT_FOR_AI.md"
+    },
+    {
+      "path": "library/qbanks/README.md",
+      "repository_path": "library/qbanks/README.md"
+    }
+  ]
+}
