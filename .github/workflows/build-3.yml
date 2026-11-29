@@ -2,11 +2,14 @@ name: Build MedLog APK
 
 # Put this file in your repo at:  .github/workflows/build.yml
 # Put the source ZIP in the repo root with exactly this name:  medlog.zip
-# Every push (or "Run workflow") builds a signed APK and publishes it under "Releases".
+# Source/signing changes (or "Run workflow") build and publish a signed APK.
 
 on:
   push:
     branches: [main, master]
+    paths:
+      - medlog.zip
+      - signing/**
   workflow_dispatch:
 
 permissions:
