@@ -1,0 +1,70 @@
+name: Private library development checks
+on:
+  push:
+    branches: [feature/private-cloud-library]
+    paths:
+      - '.github/workflows/private-library-dev.yml'
+      - 'tools/private-library/**'
+      - medlog.zip
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: private-cloud-library-dev
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feature/private-cloud-library'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Unpack authoritative source
+        run: |
+          mkdir -p "$RUNNER_TEMP/medlog-app"
+          unzip -q medlog.zip -d "$RUNNER_TEMP/medlog-app"
+          test -f "$RUNNER_TEMP/medlog-app/pubspec.yaml"
+      - name: Obtain Flutter dependencies
+        run: |
+          cd "$RUNNER_TEMP/medlog-app"
+          flutter pub get
+      - name: Verify new test fails on unmodified source (red)
+        run: |
+          mkdir -p "$RUNNER_TEMP/medlog-app/test"
+          cp tools/private-library/overlay/test/private_cloud_library_test.dart "$RUNNER_TEMP/medlog-app/test/"
+          cd "$RUNNER_TEMP/medlog-app"
+          if flutter test test/private_cloud_library_test.dart > "$RUNNER_TEMP/private-red.log" 2>&1; then
+            echo "Expected baseline failure, but tests unexpectedly passed"
+            exit 1
+          fi
+          grep -q 'private_cloud_library.dart' "$RUNNER_TEMP/private-red.log"
+      - name: Apply guarded Flutter feature patch
+        run: python tools/private-library/apply_feature.py apply "$RUNNER_TEMP/medlog-app"
+      - name: Analyze and test (green)
+        run: |
+          cd "$RUNNER_TEMP/medlog-app"
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test test/private_cloud_library_test.dart
+      - name: Repack only reviewed source changes
+        run: python tools/private-library/apply_feature.py pack "$RUNNER_TEMP/medlog-app"
+      - name: Upload tested source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: medlog-private-library-tested-source
+          path: medlog.zip
+          if-no-files-found: error
+      - name: Persist tested source to feature branch (not main)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add medlog.zip
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "feat: integrate verified private cloud library into Flutter archive"
+          git push origin HEAD:refs/heads/feature/private-cloud-library
