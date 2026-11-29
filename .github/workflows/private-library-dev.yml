@@ -1,0 +1,33 @@
+name: Private library development checks
+on:
+  push:
+    branches: [feature/private-cloud-library]
+    paths:
+      - '.github/workflows/private-library-dev.yml'
+      - 'tools/private-library/**'
+      - medlog.zip
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check Graphify source freshness and query affected components
+        run: |
+          python -m pip install 'graphifyy[sql]==0.9.121'
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          manifest=json.loads(Path('graphify-out/MEDLOG_MANIFEST.json').read_text())
+          assert hashlib.sha256(Path('medlog.zip').read_bytes()).hexdigest()==manifest['medlog_zip_sha256'], 'Stale Graphify archive'
+          PY
+          graphify query "LibraryStore local book ZIP import PackMeta PackManagerScreen LibraryScreen" --budget 1200
+          graphify query "SecureKv secure storage qbank download Github catalog" --budget 900
+      - name: Inspect only targeted archive sources
+        run: python tools/private-library/inspect_source.py
