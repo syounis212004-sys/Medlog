@@ -1,34 +1,64 @@
-name: Verify in-app update discovery
+name: Prepare versioned in-app update
 on:
   push:
     branches: [verify/in-app-update-108]
     paths: ['.github/workflows/verify-in-app-update.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
-  verify:
+  prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect updater and version bridge
+      - name: Bump only release version and changelog
         run: |
           python3 - <<'PY'
-          import zipfile,re,hashlib,json
+          import zipfile,re,json,hashlib
           from pathlib import Path
-          m=json.loads(Path('graphify-out/MEDLOG_MANIFEST.json').read_text())
-          print('Graph freshness:', hashlib.sha256(Path('medlog.zip').read_bytes()).hexdigest()==m['medlog_zip_sha256'])
-          with zipfile.ZipFile('medlog.zip') as z:
-            for name in ['lib/app_update.dart','tool/patch_android.py']:
-              print('===',name,'===')
-              s=z.read(name).decode()
-              if name.endswith('.dart'):
-                print(s)
-              else:
-                lines=s.splitlines()
-                indices=set()
-                for i,line in enumerate(lines):
-                  if re.search(r'versionCode|versionName|buildNumber|packageInfo|version_code|version_name',line,re.I):
-                    indices.update(range(max(0,i-3),min(len(lines),i+4)))
-                for i in sorted(indices): print(i+1,lines[i])
+          archive=Path('medlog.zip')
+          manifest=json.loads(Path('graphify-out/MEDLOG_MANIFEST.json').read_text())
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()==manifest['medlog_zip_sha256'], 'Source differs from verified graph'
+          old,new='5.10.10','5.10.11'
+          changed=[]
+          constants=0
+          with zipfile.ZipFile(archive) as z, zipfile.ZipFile('medlog.zip.new','w',compression=zipfile.ZIP_DEFLATED) as out:
+              for info in z.infolist():
+                  data=z.read(info.filename)
+                  original=data
+                  if info.filename=='pubspec.yaml':
+                      s=data.decode()
+                      s,n=re.subn(r'(?m)^version: 5\.10\.10\+\d+\s*$', 'version: 5.10.11+109\n',s)
+                      assert n==1, 'Unexpected pubspec version'
+                      data=s.encode()
+                  elif info.filename.startswith('lib/') and info.filename.endswith('.dart'):
+                      s=data.decode()
+                      s,n=re.subn(r"(\bkAppVersion\s*=\s*['\"])5\.10\.10(['\"])",r"\g<1>5.10.11\2",s)
+                      if n:
+                          constants+=n
+                          data=s.encode()
+                  if data!=original: changed.append(info.filename)
+                  out.writestr(info,data)
+          assert constants==1 and len(changed)==2, (constants,changed)
+          with zipfile.ZipFile('medlog.zip.new') as z:
+              assert z.testzip() is None
+              assert 'version: 5.10.11+109' in z.read('pubspec.yaml').decode()
+          Path('medlog.zip.new').replace(archive)
+          notes=Path('library/whatsnew.json')
+          j=json.loads(notes.read_text())
+          assert new not in j
+          j[new]={
+              'en':['Private cloud library for your personal medical books. Connect with a read-only token and download compatible books for offline use.','Verified downloads, resume support where available, and confirmation before replacing an installed book.'],
+              'ar':['مكتبة سحابية خاصة بكتبك الطبية الشخصية، مع اتصال بمفتاح قراءة فقط وتنزيل الكتب المتوافقة للقراءة دون إنترنت.','التحقق من سلامة التنزيل، ودعم الاستكمال عند توفره، وطلب التأكيد قبل استبدال كتاب مثبت.']
+          }
+          notes.write_text(json.dumps(j,ensure_ascii=False,indent=1)+'\n')
+          print('Version changed in:',changed,'; new changelog:',new)
+          assert tuple(map(int,old.split('.')))<tuple(map(int,new.split('.')))
           PY
+      - name: Save versioned archive on verification branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add medlog.zip library/whatsnew.json
+          git commit -m "Prepare MedLog 5.10.11 for in-app update"
+          git push origin HEAD:refs/heads/verify/in-app-update-108
