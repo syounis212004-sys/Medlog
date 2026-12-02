@@ -1,7 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medlog/book_text.dart';
 import 'package:medlog/book_tidy.dart';
 import 'package:medlog/library.dart';
+import 'package:medlog/lib_text.dart' show sentences;
 
 void main() {
   group('structured reader: original text integrity', () {
@@ -31,6 +33,24 @@ void main() {
           'Review the clinical context before choosing a treatment.').join(' ');
       expect(splitLongParagraph(paragraph), [paragraph],
           reason: 'READER_RED_PARAGRAPH_FRAGMENTATION');
+    });
+
+    test('medical abbreviations are not sentence boundaries', () {
+      const source = 'The route is i.v. (intravenous) in the source. This is a second sentence.';
+      expect(sentences(source), [
+        'The route is i.v. (intravenous) in the source.',
+        'This is a second sentence.',
+      ], reason: 'READER_RED_MEDICAL_ABBREVIATIONS');
+    });
+
+    testWidgets('book reader shows every original block without extra tap', (tester) async {
+      final source = List.generate(14, (i) => 'Clinical observation number $i.').join('\n\n');
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: SingleChildScrollView(child: BookBody(source, scale: 1))),
+      ));
+      expect(find.text('Clinical observation number 13.', findRichText: true),
+          findsOneWidget, reason: 'READER_RED_HIDDEN_BLOCKS');
+      expect(find.byKey(const ValueKey('book_more')), findsNothing);
     });
 
     test('identical warnings in different margin notes survive', () {
