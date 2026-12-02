@@ -68,6 +68,22 @@ jobs:
             grep -F "$marker" "$RUNNER_TEMP/reader-red.log"
           done
           echo 'All three expected failures reproduced; no production source changed.'
+      - name: Apply first reader integrity fixes
+        run: python tools/article-reader/apply_integrity.py apply "$RUNNER_TEMP/reader-app" medlog.zip
+      - name: Verify reader regressions (GREEN)
+        working-directory: ${{ runner.temp }}/reader-app
+        run: flutter test --reporter expanded test/article_content_integrity_test.dart
+      - name: Verify candidate analyze and complete test suite
+        working-directory: ${{ runner.temp }}/reader-app
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test
+      - name: Package verified source candidate (not a release)
+        run: python tools/article-reader/apply_integrity.py pack "$RUNNER_TEMP/reader-app" medlog.zip --output "$RUNNER_TEMP/medlog-reader-candidate.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medlog-reader-candidate
+          path: ${{ runner.temp }}/medlog-reader-candidate.zip
       - name: Upload diagnostic report
         if: always()
         uses: actions/upload-artifact@v4
