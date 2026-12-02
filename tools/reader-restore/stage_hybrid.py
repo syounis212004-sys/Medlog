@@ -110,6 +110,110 @@ def patch_source(text):
             alignment: Alignment.topCenter,
             child: open ? Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 14), child: child!) : const SizedBox(width: double.infinity),
           ),""")
+
+    # Existing study tools are reused rather than creating another AI or note store.
+    text = replace_once(text,
+        "IconButton(tooltip: tr('Contents'), icon: const Icon(Ph.listBullets), onPressed: _openOutline),",
+        "IconButton(key: const ValueKey('reader_outline'), tooltip: tr('Contents'), icon: const Icon(Ph.listBullets), onPressed: _openOutline),")
+    text = replace_once(text,
+        "                MenuAction('ask', tr('Ask about this article'), AppIcons.ai),",
+        "                if (Ai.enabled) MenuAction('aitools', tr('Explain with AI'), AppIcons.ai),\n"
+        "                MenuAction('ask', tr('Ask about this article'), AppIcons.ai),")
+    # Avoid negative heading indentation and leave enough text space on small screens.
+    start = text.index("class _OutlineSheet extends StatelessWidget {")
+    end = text.index("\n/// Headings of scanned books", start)
+    text = text[:start] + """class _OutlineSheet extends StatefulWidget {
+  final List<(String, String, int)> rows;
+  const _OutlineSheet({required this.rows});
+
+  @override
+  State<_OutlineSheet> createState() => _OutlineSheetState();
+}
+
+class _OutlineSheetState extends State<_OutlineSheet> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final query = normQuote(_query);
+    final rows = [
+      for (final row in widget.rows)
+        if (query.isEmpty || normQuote(row.$2).contains(query)) row,
+    ];
+    final mq = MediaQuery.of(context);
+    return Padding(
+      padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
+      child: SafeArea(
+        child: SizedBox(
+          height: (mq.size.height - mq.viewInsets.bottom) * 0.75,
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: TextField(
+                key: const ValueKey('reader_outline_search'),
+                onChanged: (value) => setState(() => _query = value),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(AppIcons.search),
+                  labelText: tr('Contents'),
+                ),
+              ),
+            ),
+            Expanded(child: ListView.builder(
+              itemCount: rows.length,
+              itemBuilder: (context, index) {
+                final (id, title, level) = rows[index];
+                return ListTile(
+                  key: ValueKey('reader_outline_result_$index'),
+                  contentPadding: EdgeInsetsDirectional.fromSTEB(
+                    16.0 + (level - 1).clamp(0, 3) * 10.0, 0, 16, 0),
+                  title: m.Text(title,
+                    textDirection: textDirectionFor(title),
+                    textAlign: TextAlign.start,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: level <= 1 ? FontWeight.w700 : FontWeight.w400,
+                    ),
+                  ),
+                  onTap: () => Navigator.pop(context, id),
+                );
+              },
+            )),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+""" + text[end:]
+    # Preserve title/credit and keep long image captions scrollable at large text sizes.
+    text = replace_once(text,
+        """        Container(
+          width: double.infinity,
+          color: Colors.black,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+          child: Directionality(""",
+        """        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.32),
+          child: SingleChildScrollView(
+            child: Container(
+              width: double.infinity,
+              color: Colors.black,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+              child: Directionality(""")
+    text = replace_once(text,
+        """              else Text('${im.file} — ${im.credit}', style: theme.textTheme.labelSmall?.copyWith(color: Colors.white70)),
+            ]),
+          ),
+        ),
+      ]),""",
+        """              else Text('${im.file} — ${im.credit}', style: theme.textTheme.labelSmall?.copyWith(color: Colors.white70)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ]),""")
     return text
 
 
