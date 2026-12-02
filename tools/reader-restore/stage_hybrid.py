@@ -214,6 +214,58 @@ class _OutlineSheetState extends State<_OutlineSheet> {
           ),
         ),
       ]),""")
+
+    # Keep all source sections independently collapsible, with one bulk control.
+    text = replace_once(text,
+        "      if (_showSource) const SizedBox.shrink(key: _sourceMarker),",
+        """      if (_showSource && _source.isNotEmpty)
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: TextButton.icon(
+            key: const ValueKey('reader_expand_all'),
+            onPressed: () => setState(() {
+              final sections = _source.where((row) => row.sectionStart).map((row) => row.section);
+              if (_sourceOpen.length == sections.length) {
+                _sourceOpen.clear();
+              } else {
+                _sourceOpen.addAll(sections);
+              }
+            }),
+            icon: const Icon(Ph.caretUpDown),
+            label: Text(tr(_sourceOpen.length == _source.where((row) => row.sectionStart).length
+                ? 'Collapse all' : 'Expand all')),
+          ),
+        ),
+      if (_showSource) const SizedBox.shrink(key: _sourceMarker),""")
+    # Reuse the existing image viewer and saved article-note controller.
+    text = replace_once(text,
+        "                } else if (v == 'aitools') {",
+        """                } else if (v == 'gallery' && _imgList.isNotEmpty) {
+                  Navigator.push(context, MaterialPageRoute<void>(builder: (_) =>
+                    ImageViewerScreen(images: _imgList, index: 0)));
+                } else if (v == 'notes') {
+                  await showModalBottomSheet<void>(
+                    context: context, isScrollControlled: true, showDragHandle: true,
+                    builder: (ctx) => SafeArea(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
+                        child: TextField(
+                          controller: _note, minLines: 3, maxLines: 8,
+                          onChanged: _onNote,
+                          decoration: InputDecoration(labelText: tr('Your notes (kept on this phone)')),
+                        ),
+                      ),
+                    ),
+                  );
+                } else if (v == 'aitools') {""")
+    text = replace_once(text,
+        "                MenuAction('blurt', tr('Write what I remember'), Ph.notePencil),",
+        """                MenuAction('blurt', tr('Write what I remember'), Ph.notePencil),
+                MenuAction('notes', tr('My notes on this article'), AppIcons.notes),
+                if (_imgList.isNotEmpty) MenuAction('gallery', tr('Image details'), Icons.photo_library_outlined),""")
+    text = replace_once(text,
+        "(4 - row.level) * 1.2) * scale,",
+        "(4 - row.level.clamp(1, 4)) * 1.2) * scale,")
     return text
 
 
