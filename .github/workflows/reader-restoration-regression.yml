@@ -109,7 +109,8 @@ jobs:
           cd "$RUNNER_TEMP/reader-app"
           flutter pub get
           flutter analyze --no-fatal-infos --no-fatal-warnings
-          flutter test test/article_reader_navigation_test.dart --plain-name 'reader restoration: sections collapse independently' --reporter expanded
+          flutter test test/article_reader_navigation_test.dart --reporter expanded
+          flutter test test/article_content_integrity_test.dart --reporter expanded
           flutter test --reporter expanded
       - name: Rebuild Graphify for the tested candidate
         run: |
