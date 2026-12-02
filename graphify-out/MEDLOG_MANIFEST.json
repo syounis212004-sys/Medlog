@@ -1,12 +1,12 @@
 {
   "graphify_version": "0.9.121",
-  "source_commit": "dcbfcf99f429c38db63eacdbfcdcfdd74b5d0fb1",
-  "medlog_zip_sha256": "92f3b3c3ae6a44f003a31da696d9bf2466dbc92926759c7f74df79e397e81303",
+  "source_commit": "f7acb9653cf352e09b67690e2631d824fd608b52",
+  "medlog_zip_sha256": "e5770f3710c73ccd3b3295b1b2c290bd69786874fc66854533f4077cacd315dc",
   "archive_root": ".",
-  "dart_files_staged": 157,
-  "files_staged": 173,
-  "nodes": 10124,
-  "edges": 12812,
+  "dart_files_staged": 159,
+  "files_staged": 176,
+  "nodes": 10192,
+  "edges": 12890,
   "scope": "static code analysis; binary assets, secrets, generated dependencies and semantic document extraction excluded",
   "files": [
     {
@@ -668,6 +668,18 @@
     {
       "path": "source/test/private_cloud_library_test.dart",
       "archive_path": "test/private_cloud_library_test.dart"
+    },
+    {
+      "path": "source/test/article_content_integrity_test.dart",
+      "archive_path": "test/article_content_integrity_test.dart"
+    },
+    {
+      "path": "source/test/article_reader_navigation_test.dart",
+      "archive_path": "test/article_reader_navigation_test.dart"
+    },
+    {
+      "path": ".github/workflows/article-reader-dev.yml",
+      "repository_path": ".github/workflows/article-reader-dev.yml"
     },
     {
       "path": ".github/workflows/blank.yml",
