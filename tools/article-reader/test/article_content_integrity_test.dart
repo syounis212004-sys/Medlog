@@ -100,6 +100,59 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+
+    testWidgets('mixed-language blocks use their own reading direction',
+        (tester) async {
+      const english = 'This section contains clinical information in English.';
+      const arabic = 'يجب مراجعة التشخيص.';
+      await tester.pumpWidget(MaterialApp(home: Scaffold(
+        body: SingleChildScrollView(child: BookBody(
+          '$english\n\n$arabic\n\n$english', scale: 1)),
+      )));
+      final en = find.text(english, findRichText: true);
+      final ar = find.text(arabic, findRichText: true);
+      expect(en, findsNWidgets(2));
+      expect(ar, findsOneWidget);
+      expect(Directionality.of(tester.element(en.first)), TextDirection.ltr);
+      expect(Directionality.of(tester.element(ar)), TextDirection.rtl,
+          reason: 'READER_RED_MIXED_DIRECTION');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('search highlights a match in the key fact continuation',
+        (tester) async {
+      final theme = ThemeData();
+      await tester.pumpWidget(MaterialApp(theme: theme, home: Scaffold(
+        body: BookBody('KEY FACT Review:\nUnique marker',
+            scale: 1, focus: 'marker'),
+      )));
+      final line = find.text('Unique marker');
+      expect(line, findsOneWidget);
+      final flash = find.ancestor(of: line, matching: find.byWidgetPredicate(
+        (w) => w is Container && w.decoration is BoxDecoration &&
+          (w.decoration as BoxDecoration).color ==
+            theme.colorScheme.tertiary.withAlpha(60),
+      ));
+      expect(flash, findsOneWidget, reason: 'READER_RED_NOTE_SEARCH');
+    });
+
+    testWidgets('complete prose retains full theme text contrast',
+        (tester) async {
+      const paragraph = 'Review the clinical context. Consider the other findings.';
+      final theme = ThemeData.dark();
+      await tester.pumpWidget(MaterialApp(theme: theme, home: Scaffold(
+        body: BookBody(paragraph, scale: 1),
+      )));
+      final widget = tester.widget<Text>(find.byWidgetPredicate(
+        (w) => w is Text && w.textSpan?.toPlainText() == paragraph,
+      ));
+      final span = widget.textSpan! as TextSpan;
+      final spans = span.children!.whereType<TextSpan>();
+      expect(spans, isNotEmpty);
+      expect(spans.every((s) => s.style?.color == theme.colorScheme.onSurface),
+          isTrue, reason: 'READER_RED_FULL_CONTRAST');
+    });
+
     test('identical warnings in different margin notes survive', () {
       const warning = 'Do not administer this medicine if contraindicated.';
       final source = <LibSection>[

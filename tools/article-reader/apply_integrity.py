@@ -109,6 +109,38 @@ final RegExp _sentenceEnd""")
                   ),
                   hit(b.text), bottom: 6),
               ),""")
+
+    # Choose direction per rendered block, with the section as fallback for
+    # numeric-only or punctuation-only blocks. Keep directional list padding.
+    updated = replace_once(updated, "    final align = rtl ? TextAlign.right : TextAlign.left;\n", "")
+    updated = replace_once(updated, """    return Directionality(
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final (k, b) in shown.indexed)
+          switch (b.kind) {""", r"""    Widget buildBlock(int k, BookBlock b) {
+      final content = [b.text, ...b.lines].join(' ');
+      final blockRtl = RegExp(r'[A-Za-z\u0600-\u06FF]').hasMatch(content)
+          ? _mostlyArabic(content)
+          : rtl;
+      final align = blockRtl ? TextAlign.right : TextAlign.left;
+      return Directionality(
+        textDirection: blockRtl ? TextDirection.rtl : TextDirection.ltr,
+        child: switch (b.kind) {""")
+    updated = replace_once(updated, """            BookKind.para => wrap(m.Text.rich(TextSpan(children: emphasisSpans(b.text, bodyStyle, cs.primary, dim: cs.onSurface.withAlpha(225))), textAlign: align), hit(b.text)),
+          },
+      ]),
+    );""", """            BookKind.para => wrap(m.Text.rich(TextSpan(children: emphasisSpans(b.text, bodyStyle, cs.primary, leadFirst: false)), textAlign: align), hit(b.text)),
+          },
+      );
+    }
+    return Directionality(
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final (k, b) in shown.indexed) buildBlock(k, b),
+      ]),
+    );""")
+    # A search match can occur in the continuation of a margin note.
+    updated = updated.replace("hit(b.text)", "hit([b.text, ...b.lines].join(' '))")
     original_lib = lib_text.read_text(encoding="utf-8")
     # Only protect dotted clinical abbreviations immediately before a parenthetical
     # expansion; a genuine sentence after an abbreviation must remain separate.

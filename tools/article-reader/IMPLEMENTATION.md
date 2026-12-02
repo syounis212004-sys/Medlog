@@ -6,3 +6,9 @@
 - The original authoritative archive is unchanged in this commit. Preflight applies fixes to an extracted copy, requires RED then GREEN and full analysis/tests, and uploads the source candidate only on success.
 - U01, remaining U02/U03, U04–U09: not complete. Do not merge/publish this partial candidate as a finished update. No new signing configuration or dependencies.
 - Review: author self-review of the two source functions and three regression tests only; independent review and real-device performance checks outstanding.
+
+## 2026-12-02 — reader presentation / find coverage
+- Prior head daa5d40: CI 46828629332 and preflight 46828629338 passed (11 regression markers; candidate only).
+- Reviewed actual archive entries book_text.dart and screens_article.dart. Added three tests for mixed-language block direction, key fact continuation matching and full-contrast prose. Candidate patch scopes direction to each block, highlights text in note continuations and avoids dimming ordinary prose. No new dependency or changes to medical data.
+- Ruling: keep the full source paragraph at the theme onSurface contrast; explicit clinical emphasis stays. Numeric-only blocks inherit the section direction. Preserve existing preformatted table direction pending the table-specific task.
+- Status: new changes staged for RED/GREEN workflow, not verified yet. No release or archive promotion. Device, Davidson, independent review and remaining U04–U09 outstanding.

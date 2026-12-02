@@ -64,10 +64,10 @@ jobs:
           set -e
           cat "$RUNNER_TEMP/reader-red.log"
           test "$status" -ne 0
-          for marker in READER_RED_REPEAT_PARSE READER_RED_NUMERIC_VALUES READER_RED_CLINICAL_HYPHEN READER_RED_PARAGRAPH_FRAGMENTATION READER_RED_MEDICAL_ABBREVIATIONS READER_RED_HIDDEN_BLOCKS READER_RED_REPEAT_TIDY READER_RED_SECTION_ORDER READER_RED_HEADING_LEVELS READER_RED_HEADING_BOUNDARY READER_RED_HEADING_RTL; do
+          for marker in READER_RED_REPEAT_PARSE READER_RED_NUMERIC_VALUES READER_RED_CLINICAL_HYPHEN READER_RED_PARAGRAPH_FRAGMENTATION READER_RED_MEDICAL_ABBREVIATIONS READER_RED_HIDDEN_BLOCKS READER_RED_REPEAT_TIDY READER_RED_SECTION_ORDER READER_RED_HEADING_LEVELS READER_RED_HEADING_BOUNDARY READER_RED_HEADING_RTL READER_RED_MIXED_DIRECTION READER_RED_NOTE_SEARCH READER_RED_FULL_CONTRAST; do
             grep -F "$marker" "$RUNNER_TEMP/reader-red.log"
           done
-          echo 'All eleven expected regression markers reproduced before applying the candidate.'
+          echo 'All fourteen expected regression markers reproduced before applying the candidate.'
       - name: Apply first reader integrity fixes
         run: python tools/article-reader/apply_integrity.py apply "$RUNNER_TEMP/reader-app" medlog.zip
       - name: Verify reader regressions (GREEN)
