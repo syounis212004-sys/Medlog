@@ -31,10 +31,19 @@ def apply(root, archive):
     start = original.index("  var lines = [for (final l in text.split")
     end = original.index("  // are the lines wrapped", start)
     updated = replace_once(original, original[start:end], """  // Repeated clinical lines may belong to different contexts. Never deduplicate them.
-  final lines = [
-    for (final l in text.split('\\n'))
-      if (!_pageNo.hasMatch(l.trim())) l.trimRight()
-  ];
+  // Without page metadata, a standalone number may be a clinical value.
+  final lines = [for (final l in text.split('\\n')) l.trimRight()];
+
+""")
+    # No extraction metadata can distinguish a page number from a clinical value.
+    updated = replace_once(updated, "final RegExp _pageNo = RegExp(r'^(page\\s+)?\\d{1,4}$', caseSensitive: false);\n", "")
+    # Hard hyphens can carry clinical meaning; preserve them at line breaks.
+    updated = replace_once(updated, "body.substring(0, body.length - 1) + n", "body + n")
+    updated = replace_once(updated, "buf.substring(0, buf.length - 1) + s; // word split by the line end", "buf + s; // preserve an ambiguous hard hyphen")
+    start = updated.index("/// A long paragraph cut at sentence ends")
+    end = updated.index("final RegExp _emphasis", start)
+    updated = replace_once(updated, updated[start:end], """/// Preserve the original paragraph; Flutter wraps it at the available width.
+List<String> splitLongParagraph(String text, {int max = 330, int minLong = 420}) => [text];
 
 """)
     original_tidy = tidy.read_text(encoding="utf-8")
