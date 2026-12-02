@@ -27,3 +27,23 @@
     expect(tester.takeException(), isNull);
   });
 
+
+  testWidgets('reader restoration: outline opens collapsed search target',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(600, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await open(tester);
+    await tester.tap(find.byKey(const ValueKey('reader_outline')));
+    await tester.pumpAndSettle();
+    final search = find.byKey(const ValueKey('reader_outline_search'));
+    expect(search, findsOneWidget);
+    await tester.enterText(search, 'Clinical sections');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('reader_outline_result_0')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('reader_outline_result_0')));
+    await tester.pumpAndSettle();
+    expect(find.text('Clinical paragraph number 0. Review these synthetic observations independently.',
+        findRichText: true).hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
