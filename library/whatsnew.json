@@ -371,5 +371,17 @@
    "مكتبة سحابية خاصة بكتبك الطبية الشخصية، مع اتصال بمفتاح قراءة فقط وتنزيل الكتب المتوافقة للقراءة دون إنترنت.",
    "التحقق من سلامة التنزيل، ودعم الاستكمال عند توفره، وطلب التأكيد قبل استبدال كتاب مثبت."
   ]
+ },
+ "5.11.0": {
+  "en": [
+   "Read books in their original order with all paragraphs visible, including long chapters. Article study and quick views are still available.",
+   "Search the introduction, paragraphs and tables, jump to a heading from Contents, and resume a book at your last reading block.",
+   "Move to the previous or next topic in book order. Images and their captions stay with their source sections, and tables can open full screen."
+  ],
+  "ar": [
+   "الكتب تفتح بترتيبها الأصلي وتعرض جميع الفقرات، بما فيها الفصول الطويلة. يظل العرض السريع وملخص الدراسة متاحين للمقالات.",
+   "ابحث في المقدمة والفقرات والجداول، وانتقل إلى عنوان من الفهرس، واستأنف الكتاب من موضع القراءة المحفوظ.",
+   "تنقّل إلى الموضوع السابق أو التالي حسب ترتيب الكتاب. تظهر الصور مع تعليقاتها في الأقسام المرتبطة بها، ويمكن فتح الجداول بملء الشاشة."
+  ]
  }
 }

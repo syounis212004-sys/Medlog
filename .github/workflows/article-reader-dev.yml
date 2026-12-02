@@ -1,0 +1,169 @@
+name: Article reader development preflight
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/article-reader/**'
+      - '.github/workflows/article-reader-dev.yml'
+      - medlog.zip
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: article-reader-preflight
+  cancel-in-progress: false
+jobs:
+  reader-baseline:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feature/structured-article-reader'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild and query Graphify for the candidate
+        run: |
+          python -m pip install 'graphifyy[sql]==0.9.121'
+          graphify --version
+          python tools/knowledge/build_graph.py
+          graphify query "BookBody parseBookText ArticleScreen LibraryStore LibSection" --budget 900
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Analyze candidate and run the complete Flutter test suite
+        run: |
+          unzip -tq medlog.zip
+          mkdir -p "$RUNNER_TEMP/reader-app"
+          unzip -q medlog.zip -d "$RUNNER_TEMP/reader-app"
+          cd "$RUNNER_TEMP/reader-app"
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test --reporter expanded
+      - name: Stage the exact tested source archive
+        run: |
+          sha256sum medlog.zip
+          cp medlog.zip "$RUNNER_TEMP/medlog-reader-candidate.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medlog-reader-candidate
+          path: ${{ runner.temp }}/medlog-reader-candidate.zip
+
+  reader-apk:
+    name: Build signed reader candidate (no publication)
+    needs: reader-baseline
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/structured-article-reader'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: medlog-reader-candidate
+          path: ${{ runner.temp }}/reader-verified
+      - name: Unpack tested candidate
+        run: |
+          unzip -t "$RUNNER_TEMP/reader-verified/medlog-reader-candidate.zip"
+          mkdir -p "$RUNNER_TEMP/reader-app"
+          unzip -q "$RUNNER_TEMP/reader-verified/medlog-reader-candidate.zip" -d "$RUNNER_TEMP/reader-app"
+          test -f "$RUNNER_TEMP/reader-app/pubspec.yaml"
+          echo "APP_DIR=$RUNNER_TEMP/reader-app" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Load existing signing key (never create or replace it)
+        env:
+          PASS: ${{ secrets.SIGNING_PASSPHRASE }}
+        run: |
+          test -f signing/medlog.enc
+          test "${#PASS}" -ge 12
+          mkdir -p "$RUNNER_TEMP/sk"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:PASS -in signing/medlog.enc | tar -xz -C "$RUNNER_TEMP/sk"
+          test -f "$RUNNER_TEMP/sk/medlog.jks"
+          test -f "$RUNNER_TEMP/sk/key.properties"
+
+      - name: Generate Android project and patch it
+        run: |
+          flutter create --platforms=android --org com.medlog --project-name medlog --no-pub "$RUNNER_TEMP/gen"
+          rm -rf "$APP_DIR/android"
+          cp -r "$RUNNER_TEMP/gen/android" "$APP_DIR/android"
+          cp "$RUNNER_TEMP/gen/.metadata" "$APP_DIR/.metadata" || true
+          python3 "$APP_DIR/tool/patch_android.py" "$APP_DIR/android" "$APP_DIR/tool"
+          {
+            echo "storeFile=$RUNNER_TEMP/sk/medlog.jks"
+            grep -E '^(storePassword|keyPassword|keyAlias)=' "$RUNNER_TEMP/sk/key.properties"
+          } > "$APP_DIR/android/key.properties"
+
+      - name: Get packages
+        working-directory: ${{ env.APP_DIR }}
+        run: flutter pub get
+
+      - name: Check icon names (replaces unknown ones so the build cannot fail on them)
+        run: python3 "$APP_DIR/tool/check_icons.py" "$APP_DIR"
+
+      - name: Analyze code (lists ALL errors at once, fails fast)
+        working-directory: ${{ env.APP_DIR }}
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Gradle from a mirror (github.com release downloads returned HTTP 504 for hours); checked by SHA-256
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          f=android/gradle/wrapper/gradle-wrapper.properties
+          cat "$f"
+          if grep -q 'gradle-9.3.1-all.zip' "$f"; then
+            sed -i -E '/^distributionUrl=/d;/^distributionSha256Sum=/d' "$f"
+            echo 'distributionUrl=https\://mirrors.cloud.tencent.com/gradle/gradle-9.3.1-all.zip' >> "$f"
+            echo 'distributionSha256Sum=17f277867f6914d61b1aa02efab1ba7bb439ad652ca485cd8ca6842fccec6e43' >> "$f"
+          fi
+          cat "$f"
+
+      - name: Skip Android lint vital (the lint tool crashes on the runner with NoSuchMethodError; it does not check our Dart code)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/nolint.gradle <<'EOF'
+          allprojects {
+            tasks.configureEach { t ->
+              if (t.name.toLowerCase().contains('lintvital') || t.name == 'lintAnalyzeRelease' || t.name == 'lintReportRelease') t.enabled = false
+            }
+          }
+          EOF
+
+      - name: Build release APK
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          # the Gradle download can fail for a moment on GitHub's side (HTTP 5xx): try again a few times
+          for i in 1 2 3 4; do
+            flutter build apk --release --no-tree-shake-icons && exit 0
+            echo "build attempt $i failed; waiting before the next one"
+            sleep $((i * 30))
+          done
+          exit 1
+
+
+      - name: Verify APK signature and package candidate
+        run: |
+          APK="$APP_DIR/build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$APK"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --print-certs "$APK"
+          cp "$APK" "$RUNNER_TEMP/MedLog-reader-candidate.apk"
+          cd "$RUNNER_TEMP"
+          sha256sum MedLog-reader-candidate.apk > MedLog-reader-candidate.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medlog-reader-candidate-apk
+          path: |
+            ${{ runner.temp }}/MedLog-reader-candidate.apk
+            ${{ runner.temp }}/MedLog-reader-candidate.sha256
+          if-no-files-found: error
