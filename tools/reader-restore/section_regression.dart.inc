@@ -47,3 +47,23 @@
     expect(tester.takeException(), isNull);
   });
 
+
+  testWidgets('reader restoration: expand and collapse all source sections',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(600, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await open(tester);
+    final button = find.byKey(const ValueKey('reader_expand_all'));
+    final paragraph = find.text(
+        'Clinical paragraph number 0. Review these synthetic observations independently.',
+        findRichText: true);
+    expect(paragraph.hitTestable(), findsNothing);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(paragraph.hitTestable(), findsOneWidget);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(paragraph.hitTestable(), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
