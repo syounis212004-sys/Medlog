@@ -1,0 +1,85 @@
+name: Reader restoration regression
+on:
+  push:
+    branches: [fix/reader-restore-hybrid]
+    paths:
+      - 'tools/reader-restore/**'
+      - '.github/workflows/reader-restoration-regression.yml'
+      - 'medlog.zip'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reader-restore-red:
+    name: Reader restoration RED baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact current and legacy archive identities
+        run: |
+          git show dcbfcf99f429c38db63eacdbfcdcfdd74b5d0fb1:medlog.zip > "$RUNNER_TEMP/reader-legacy.zip"
+          python - <<'PY'
+          import hashlib, os, zipfile
+          from pathlib import Path
+          current = Path('medlog.zip')
+          legacy = Path(os.environ['RUNNER_TEMP']) / 'reader-legacy.zip'
+          for path, expected in [
+              (current, 'e5770f3710c73ccd3b3295b1b2c290bd69786874fc66854533f4077cacd315dc'),
+              (legacy, '92f3b3c3ae6a44f003a31da696d9bf2466dbc92926759c7f74df79e397e81303')]:
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == expected, path
+              with zipfile.ZipFile(path) as archive:
+                  assert archive.testzip() is None, path
+          with zipfile.ZipFile(current) as new, zipfile.ZipFile(legacy) as old:
+              for path in ('lib/screens_article.dart','lib/book_text.dart','lib/book_tidy.dart','lib/lib_text.dart'):
+                  print(path, 'changed' if new.read(path) != old.read(path) else 'unchanged')
+          PY
+      - name: Rebuild and query pinned Graphify
+        run: |
+          python -m pip install 'graphifyy[sql]==0.9.121'
+          python tools/knowledge/build_graph.py
+          graphify query "ArticleScreen _readingList _renderSource _ReadingBlock BookBody _SecCard" --budget 900
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Verify existing reader tests before adding regression
+        run: |
+          mkdir -p "$RUNNER_TEMP/reader-app"
+          unzip -q medlog.zip -d "$RUNNER_TEMP/reader-app"
+          cd "$RUNNER_TEMP/reader-app"
+          flutter pub get
+          flutter test test/article_reader_navigation_test.dart --reporter expanded
+      - name: Add new behavioral regression to existing synthetic fixture
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          target = Path(os.environ['RUNNER_TEMP']) / 'reader-app/test/article_reader_navigation_test.dart'
+          text = target.read_text()
+          anchor = "  test('neighbors follow declared chapters and within-chapter source order',"
+          assert text.count(anchor) == 1
+          addition = Path('tools/reader-restore/section_regression.dart.inc').read_text()
+          target.write_text(text.replace(anchor, addition + anchor, 1))
+          PY
+      - name: Require the expected RED behavior, not an unrelated failure
+        run: |
+          cd "$RUNNER_TEMP/reader-app"
+          set +e
+          flutter test test/article_reader_navigation_test.dart --plain-name 'reader restoration: sections collapse independently' --reporter expanded 2>&1 | tee "$RUNNER_TEMP/reader-red.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          test "$status" -ne 0
+          grep -F 'READER_RESTORE_COLLAPSE:' "$RUNNER_TEMP/reader-red.log"
+          echo "Expected section expansion regression reproduced; no release is built."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reader-restoration-red-log
+          path: ${{ runner.temp }}/reader-red.log
+          if-no-files-found: ignore
