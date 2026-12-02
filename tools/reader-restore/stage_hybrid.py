@@ -12,7 +12,7 @@ SOURCE = "lib/screens_article.dart"
 TEST = "test/article_reader_navigation_test.dart"
 BOOK = "lib/book_text.dart"
 INTEGRITY = "test/article_content_integrity_test.dart"
-COMPLETION = (SOURCE, TEST, BOOK, "lib/data.dart", "lib/i18n_ar.dart")
+COMPLETION = (SOURCE, TEST, BOOK, "lib/data.dart", "lib/i18n_ar.dart", "pubspec.yaml")
 
 
 def replace_once(text, old, new):

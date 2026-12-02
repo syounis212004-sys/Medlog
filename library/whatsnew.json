@@ -383,5 +383,17 @@
    "ابحث في المقدمة والفقرات والجداول، وانتقل إلى عنوان من الفهرس، واستأنف الكتاب من موضع القراءة المحفوظ.",
    "تنقّل إلى الموضوع السابق أو التالي حسب ترتيب الكتاب. تظهر الصور مع تعليقاتها في الأقسام المرتبطة بها، ويمكن فتح الجداول بملء الشاشة."
   ]
+ },
+ "5.11.1": {
+  "en": [
+   "The book reader opens the first section and lets you expand several sections together. Search Contents to jump to any section.",
+   "Choose Full, Review or Focus, adjust the reading font and paper color, and swipe between topics in book order.",
+   "Save highlights in the reading notebook, mark topics as reviewed, and open recall, quizzes and review cards from Study this topic."
+  ],
+  "ar": [
+   "يفتح عارض الكتب القسم الأول تلقائيًا، ويمكنك فتح عدة أقسام معًا والانتقال لأي قسم من الفهرس القابل للبحث.",
+   "اختر القراءة الكاملة أو المراجعة أو التركيز، واضبط الخط ولون الصفحة، واسحب للتنقل بين الموضوعات حسب ترتيب الكتاب.",
+   "احفظ التظليلات في دفتر القراءة، وعلّم الموضوعات التي راجعتها، وافتح الاسترجاع والاختبارات وبطاقات المراجعة من ادرس هذا الموضوع."
+  ]
  }
 }

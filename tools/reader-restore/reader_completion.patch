@@ -123,9 +123,18 @@ index 68bc212..d59b785 100644
        );
      }
 diff --git a/lib/data.dart b/lib/data.dart
-index fceb41c..7dcfff7 100644
+index fceb41c..efddac3 100644
 --- a/lib/data.dart
 +++ b/lib/data.dart
+@@ -23,7 +23,7 @@ typedef J = Map<String, dynamic>;
+ 
+ /// Version of the file format written by this build of the app.
+ const int kSchema = 2;
+-const String kAppVersion = '5.11.0';
++const String kAppVersion = '5.11.1';
+ 
+ // ---------------------------------------------------------------- constants
+ 
 @@ -413,7 +413,7 @@ class AppStore extends ChangeNotifier {
    static const List<String> kExtraLists = [
      'replays', 'feedback', 'tasks', 'pearls', 'achievements', 'reflections', 'qi',
@@ -160,7 +169,7 @@ index 74f53c2..2c19626 100644
    'Management steps': 'خطوات العلاج',
    'Memory aid': 'حيلة للحفظ',
 diff --git a/lib/screens_article.dart b/lib/screens_article.dart
-index 64b9d47..2f267dd 100644
+index 64b9d47..3286490 100644
 --- a/lib/screens_article.dart
 +++ b/lib/screens_article.dart
 @@ -24,6 +24,7 @@ import 'focus_session.dart';
@@ -571,7 +580,7 @@ index 64b9d47..2f267dd 100644
            Expanded(child: m.Text(a.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
            m.Text(trp('{n} min read', {'n': _minutes}), key: const ValueKey('calm_time'), style: Theme.of(context).textTheme.labelMedium),
            const SizedBox(width: 12),
-@@ -640,18 +967,36 @@ class _ArticleScreenState extends State<ArticleScreen> {
+@@ -640,20 +967,39 @@ class _ArticleScreenState extends State<ArticleScreen> {
        );
  
    @override
@@ -606,13 +615,18 @@ index 64b9d47..2f267dd 100644
 -              : ListenableBuilder(
 -                  listenable: store,
 -                  builder: (context, _) => SelectionArea(
-+              : GestureDetector(
-+                  onHorizontalDragEnd: _neighbors.isEmpty ? null : _swipeNeighbor,
-+                  child: SelectionArea(
-                     onSelectionChanged: (SelectedContent? c) => _selected = c?.plainText ?? '',
-                     contextMenuBuilder: (ctx, state) => _menuFor(ctx, state, a),
+-                    onSelectionChanged: (SelectedContent? c) => _selected = c?.plainText ?? '',
+-                    contextMenuBuilder: (ctx, state) => _menuFor(ctx, state, a),
++              : SelectionArea(
++                  onSelectionChanged: (SelectedContent? c) => _selected = c?.plainText ?? '',
++                  contextMenuBuilder: (ctx, state) => _menuFor(ctx, state, a),
++                  child: GestureDetector(
++                    behavior: HitTestBehavior.translucent,
++                    onHorizontalDragEnd: _neighbors.isEmpty ? null : _swipeNeighbor,
                      child: Center(
-@@ -670,7 +1015,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
+                       child: ConstrainedBox(
+                         constraints: const BoxConstraints(maxWidth: 772),
+@@ -670,7 +1016,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
              IconButton(key: const ValueKey('article_find'), tooltip: tr('Find in this article'), icon: Icon(_findOpen ? AppIcons.close : AppIcons.search), onPressed: _toggleFind),
            if (a != null && !_quick && (_showSource ? _source.any((row) => row.heading != null) : _secs.isNotEmpty))
              IconButton(key: const ValueKey('reader_outline'), tooltip: tr('Contents'), icon: const Icon(Ph.listBullets), onPressed: _openOutline),
@@ -621,7 +635,7 @@ index 64b9d47..2f267dd 100644
              IconButton(
                tooltip: tr('Read later'),
                icon: Icon(isInReadingList(widget.packId, a.title) ? PhFill.bookmarkSimple : Ph.bookmarkSimple),
-@@ -681,7 +1026,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
+@@ -681,7 +1027,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
                  if (mounted) snack(context, now ? tr('Added to your reading list.') : tr('Removed from your reading list.'));
                },
              ),
@@ -630,7 +644,7 @@ index 64b9d47..2f267dd 100644
              IconButton(
                tooltip: tr('Favorite'),
                icon: Icon(fav ? AppIcons.starFill : AppIcons.star, color: fav ? Sem.star : null),
-@@ -693,14 +1038,16 @@ class _ArticleScreenState extends State<ArticleScreen> {
+@@ -693,14 +1039,16 @@ class _ArticleScreenState extends State<ArticleScreen> {
            if (a != null)
              MenuSheetButton<String>(
                onSelected: (v) async {
@@ -655,7 +669,7 @@ index 64b9d47..2f267dd 100644
                  } else if (v == 'ref') {
                    final dup = store.listOf('evidence').any((e) => e['title'] == a.title && e['source'] == (p?.source ?? ''));
                    if (!dup) {
-@@ -718,43 +1065,32 @@ class _ArticleScreenState extends State<ArticleScreen> {
+@@ -718,43 +1066,32 @@ class _ArticleScreenState extends State<ArticleScreen> {
                      });
                    }
                    if (mounted) snack(context, dup ? tr('Already in your references.') : tr('Saved to your references.'));
@@ -708,7 +722,7 @@ index 64b9d47..2f267dd 100644
                  MenuAction('card', tr('Make a review card'), AppIcons.flashcards),
                  MenuAction('ref', tr('Save to my references'), Ph.bookmarkSimple),
                  if (a.url.startsWith('https://en.wikipedia.org/')) MenuAction('online', tr('Open the full online page'), AppIcons.web),
-@@ -775,9 +1111,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
+@@ -775,9 +1112,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
            : null,
        body: _calm && a != null ? Column(children: [_calmBar(a), Expanded(child: bodyW)]) : bodyW,
      );
@@ -719,7 +733,7 @@ index 64b9d47..2f267dd 100644
    }
  
    String _cleanForQuiz(String t) {
-@@ -835,15 +1169,15 @@ class _ArticleScreenState extends State<ArticleScreen> {
+@@ -835,15 +1170,15 @@ class _ArticleScreenState extends State<ArticleScreen> {
        itemBuilder: (context, index) {
          if (marker < 0 || index < marker) return widgets[index];
          if (index >= marker + source.length) return widgets[index - source.length + 1];
@@ -738,7 +752,7 @@ index 64b9d47..2f267dd 100644
      final active = _activeHit == row.id;
      final textDirection = textDirectionFor(row.text) ?? row.direction ?? Directionality.of(context);
      final blocks = row.blocks;
-@@ -855,7 +1189,8 @@ class _ArticleScreenState extends State<ArticleScreen> {
+@@ -855,7 +1190,8 @@ class _ArticleScreenState extends State<ArticleScreen> {
          key: ValueKey(row.id),
          textDirection: textDirection,
          child: BookBody(row.text, blocks: blocks, blockIndex: row.blockIndex,
@@ -748,7 +762,7 @@ index 64b9d47..2f267dd 100644
        );
      } else {
        final heading = row.heading!;
-@@ -896,7 +1231,18 @@ class _ArticleScreenState extends State<ArticleScreen> {
+@@ -896,7 +1232,18 @@ class _ArticleScreenState extends State<ArticleScreen> {
        if (image.section.trim().isNotEmpty && image.section.trim().toLowerCase() == heading) image];
    }
  
@@ -767,7 +781,7 @@ index 64b9d47..2f267dd 100644
      _savePos();
      Navigator.pushReplacement(context, MaterialPageRoute<void>(
        builder: (_) => ArticleScreen(packId: widget.packId, index: index),
-@@ -929,13 +1275,13 @@ class _ArticleScreenState extends State<ArticleScreen> {
+@@ -929,13 +1276,13 @@ class _ArticleScreenState extends State<ArticleScreen> {
      final glance = _quick ? (_glance ??= buildGlance(a)) : const <GlanceItem>[];
      _inDoseCard = (sheet != null && look.callouts && store.libShowTables) ? sheet.doseTables.toSet() : const {};
      return [
@@ -783,7 +797,7 @@ index 64b9d47..2f267dd 100644
              icon: const Icon(AppIcons.learn, size: 18),
              label: Text('Study this topic'),
            ),
-@@ -996,7 +1342,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
+@@ -996,7 +1343,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
            ),
            child: _Para(definition, scale: scale * 1.05, bold: true),
          ),
@@ -792,7 +806,7 @@ index 64b9d47..2f267dd 100644
          padding: const EdgeInsets.only(top: 6, bottom: 4),
          child: SegmentedButton<bool>(
            direction: MediaQuery.textScalerOf(context).scale(1) > 1.5
-@@ -1018,7 +1364,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
+@@ -1018,7 +1365,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
            },
          ),
        ),
@@ -801,7 +815,7 @@ index 64b9d47..2f267dd 100644
          Padding(
            padding: const EdgeInsets.only(bottom: 4),
            child: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-@@ -1143,7 +1489,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
+@@ -1143,7 +1490,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
        ],
        if (!_quick && sheet != null)
          for (final part in sheet.lead) Padding(padding: const EdgeInsets.only(top: 6), child: SheetPartView(part: part, look: look, tablesFor: (pt) => _tablesList(pt.tables, scale))),
@@ -810,7 +824,7 @@ index 64b9d47..2f267dd 100644
          Align(
            alignment: AlignmentDirectional.centerEnd,
            child: TextButton.icon(
-@@ -1352,7 +1698,10 @@ class _TableCardState extends State<_TableCard> {
+@@ -1352,7 +1699,10 @@ class _TableCardState extends State<_TableCard> {
                    tooltip: tr('Full screen'),
                    visualDensity: VisualDensity.compact,
                    icon: const Icon(Ph.arrowsOut),
@@ -822,7 +836,7 @@ index 64b9d47..2f267dd 100644
                  ),
                AnimatedRotation(turns: open ? 0.5 : 0, duration: animOn(context) ? const Duration(milliseconds: 200) : Duration.zero, child: const Padding(padding: EdgeInsets.all(8), child: Icon(Ph.caretDown))),
              ]),
-@@ -1462,10 +1811,13 @@ class _ComfortTableState extends State<ComfortTable> {
+@@ -1462,10 +1812,13 @@ class _ComfortTableState extends State<ComfortTable> {
            child: IgnorePointer(
              child: Align(
                alignment: Alignment.centerRight,
@@ -837,7 +851,7 @@ index 64b9d47..2f267dd 100644
                  ),
                ),
              ),
-@@ -1549,7 +1901,8 @@ class TableGrid extends StatelessWidget {
+@@ -1549,7 +1902,8 @@ class TableGrid extends StatelessWidget {
  /// Full-screen table: pinch to zoom, drag to move around.
  class TableViewerScreen extends StatelessWidget {
    final LibTable table;
@@ -847,7 +861,7 @@ index 64b9d47..2f267dd 100644
  
    @override
    Widget build(BuildContext context) {
-@@ -1565,7 +1918,7 @@ class TableViewerScreen extends StatelessWidget {
+@@ -1565,7 +1919,7 @@ class TableViewerScreen extends StatelessWidget {
              minScale: 0.4,
              maxScale: 4,
              boundaryMargin: const EdgeInsets.all(120),
@@ -856,8 +870,21 @@ index 64b9d47..2f267dd 100644
            ),
          ),
        ),
+diff --git a/pubspec.yaml b/pubspec.yaml
+index b2ef25c..e43f708 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -1,7 +1,7 @@
+ name: medlog
+ description: MedLog - personal clinical logbook for the internship year. Offline, file-based.
+ publish_to: 'none'
+-version: 5.11.0+110
++version: 5.11.1+111
+ 
+ environment:
+   sdk: '>=3.3.0 <4.0.0'
 diff --git a/test/article_reader_navigation_test.dart b/test/article_reader_navigation_test.dart
-index 7e9437c..80e52af 100644
+index 7e9437c..fa6c918 100644
 --- a/test/article_reader_navigation_test.dart
 +++ b/test/article_reader_navigation_test.dart
 @@ -3,7 +3,9 @@ import 'dart:io';
@@ -870,346 +897,10 @@ index 7e9437c..80e52af 100644
  import 'package:medlog/library.dart';
  import 'package:medlog/screens_article.dart';
  
-@@ -31,12 +33,14 @@ void main() {
-     final articles = [
-       LibArticle('Sample topic', '', [
-         LibSection('Introduction', _intro),
--        LibSection('Clinical sections', body)
-+        LibSection('Clinical sections', body),
-+      ]),
-+      const LibArticle('Next topic', '', [
-+        LibSection('Next introduction', 'Another topic.'),
-+      ]),
-+      const LibArticle('Previous topic', '', [
-+        LibSection('Previous introduction', 'A preceding topic.'),
-       ]),
--      const LibArticle('Next topic', '',
--          [LibSection('Next introduction', 'Another topic.')]),
--      const LibArticle('Previous topic', '',
--          [LibSection('Previous introduction', 'A preceding topic.')]),
-     ];
-     final members = [
-       for (final article in articles)
-@@ -47,22 +51,31 @@ void main() {
-       for (final bytes in members) (offset += bytes.length) - bytes.length,
-     ];
-     final meta = PackMeta(
--        id: _pack, title: 'Test Book', kind: 'book', count: articles.length);
-+      id: _pack,
-+      title: 'Test Book',
-+      kind: 'book',
-+      count: articles.length,
-+    );
-     await File('${library.dir.path}/$_pack.bin')
-         .writeAsBytes([for (final x in members) ...x]);
--    await File('${library.dir.path}/$_pack.idx')
--        .writeAsBytes(gzip.encode(utf8.encode(jsonEncode({
--      'meta': meta.toJson(),
--      't': [for (final article in articles) article.title],
--      'l': ['', '', ''],
--      'o': offsets,
--      'n': [for (final bytes in members) bytes.length],
--      'ch': [3, 3, 8],
--      'chapters': [
--        {'n': 8, 't': 'First'},
--        {'n': 3, 't': 'Second'}
--      ],
--    }))));
-+    await File('${library.dir.path}/$_pack.idx').writeAsBytes(
-+      gzip.encode(
-+        utf8.encode(
-+          jsonEncode({
-+            'meta': meta.toJson(),
-+            't': [for (final article in articles) article.title],
-+            'l': ['', '', ''],
-+            'o': offsets,
-+            'n': [for (final bytes in members) bytes.length],
-+            'ch': [3, 3, 8],
-+            'chapters': [
-+              {'n': 8, 't': 'First'},
-+              {'n': 3, 't': 'Second'},
-+            ],
-+          }),
-+        ),
-+      ),
-+    );
-     library.packs.add(meta);
-   });
- 
-@@ -71,18 +84,23 @@ void main() {
-     await root.delete(recursive: true);
-   });
- 
--  Future<void> open(WidgetTester tester,
--      {String? quote, double textScale = 1}) async {
-+  Future<void> open(
-+    WidgetTester tester, {
-+    String? quote,
-+    double textScale = 1,
-+  }) async {
-     await tester.runAsync(() async {
--      await tester.pumpWidget(MaterialApp(
--        theme: ThemeData.dark(),
--        builder: (context, child) => MediaQuery(
--          data: MediaQuery.of(context)
--              .copyWith(textScaler: TextScaler.linear(textScale)),
--          child: child!,
-+      await tester.pumpWidget(
-+        MaterialApp(
-+          theme: ThemeData.dark(),
-+          builder: (context, child) => MediaQuery(
-+            data: MediaQuery.of(context)
-+                .copyWith(textScaler: TextScaler.linear(textScale)),
-+            child: child!,
-+          ),
-+          home: ArticleScreen(packId: _pack, index: 0, focusQuote: quote),
-         ),
--        home: ArticleScreen(packId: _pack, index: 0, focusQuote: quote),
--      ));
-+      );
-       for (var attempt = 0; attempt < 40; attempt++) {
-         await Future<void>.delayed(const Duration(milliseconds: 10));
-         await tester.pump();
-@@ -95,56 +113,65 @@ void main() {
-   }
- 
-   testWidgets(
--      'book ignores quick view and jumps to intro and an offscreen match',
--      (tester) async {
--    await open(tester);
--    expect(find.text('Quick view'), findsNothing);
--    expect(store.settings['libQuick'], true);
--    final target = find.text(_last, findRichText: true);
--    expect(target, findsNothing);
--    await tester.tap(find.byKey(const ValueKey('article_find')));
--    await tester.pumpAndSettle();
--    final search = find.byKey(const ValueKey('find_field'));
--    await tester.enterText(search, 'introductory match');
--    await tester.pumpAndSettle();
--    expect(find.text(_intro, findRichText: true).hitTestable(), findsOneWidget);
--    await tester.enterText(search, 'last unique target');
--    await tester.pumpAndSettle();
--    expect(target.hitTestable(), findsOneWidget);
--    expect(find.byKey(const ValueKey('find_count')), findsOneWidget);
--    await tester.tap(find.byKey(const ValueKey('find_close')));
--    await tester.pumpAndSettle();
--    expect(target.hitTestable(), findsOneWidget);
--    expect(tester.takeException(), isNull);
--  });
-+    'book ignores quick view and jumps to intro and an offscreen match',
-+    (tester) async {
-+      await open(tester);
-+      expect(find.text('Quick view'), findsNothing);
-+      expect(store.settings['libQuick'], true);
-+      final target = find.text(_last, findRichText: true);
-+      expect(target, findsNothing);
-+      await tester.tap(find.byKey(const ValueKey('article_find')));
-+      await tester.pumpAndSettle();
-+      final search = find.byKey(const ValueKey('find_field'));
-+      await tester.enterText(search, 'introductory match');
-+      await tester.pumpAndSettle();
-+      expect(
-+        find.text(_intro, findRichText: true).hitTestable(),
-+        findsOneWidget,
-+      );
-+      await tester.enterText(search, 'last unique target');
-+      await tester.pumpAndSettle();
-+      expect(target.hitTestable(), findsOneWidget);
-+      expect(find.byKey(const ValueKey('find_count')), findsOneWidget);
-+      await tester.tap(find.byKey(const ValueKey('find_close')));
-+      await tester.pumpAndSettle();
-+      expect(target.hitTestable(), findsOneWidget);
-+      expect(tester.takeException(), isNull);
-+    },
-+  );
- 
-   testWidgets(
--      'focus opens distant source and reopening restores the logical block',
--      (tester) async {
--    await open(tester, quote: _last);
--    final target = find.text(_last, findRichText: true);
--    expect(target.hitTestable(), findsOneWidget);
--    await tester.pump(const Duration(milliseconds: 750));
--    final saved =
--        (store.settings['bookPos'] as Map)['$_pack|Sample topic']['id'];
--    expect(saved, isNotNull);
--    await tester.pumpWidget(const SizedBox.shrink());
--    await open(tester);
--    expect(target.hitTestable(), findsOneWidget);
--    await tester.pump(const Duration(milliseconds: 750));
--    expect(
--        (store.settings['bookPos'] as Map)['$_pack|Sample topic']['id'], saved);
--    expect(tester.takeException(), isNull);
--  });
-+    'focus opens distant source and reopening restores the logical block',
-+    (tester) async {
-+      await open(tester, quote: _last);
-+      final target = find.text(_last, findRichText: true);
-+      expect(target.hitTestable(), findsOneWidget);
-+      await tester.pump(const Duration(milliseconds: 750));
-+      final saved =
-+          (store.settings['bookPos'] as Map)['$_pack|Sample topic']['id'];
-+      expect(saved, isNotNull);
-+      await tester.pumpWidget(const SizedBox.shrink());
-+      await open(tester);
-+      expect(target.hitTestable(), findsOneWidget);
-+      await tester.pump(const Duration(milliseconds: 750));
-+      expect(
-+        (store.settings['bookPos'] as Map)['$_pack|Sample topic']['id'],
-+        saved,
-+      );
-+      expect(tester.takeException(), isNull);
-+    },
-+  );
- 
--  testWidgets('narrow full article remains usable at 200 percent text scale',
--      (tester) async {
-+  testWidgets('narrow full article remains usable at 200 percent text scale', (
-+    tester,
-+  ) async {
-     await tester.binding.setSurfaceSize(const Size(340, 720));
-     addTearDown(() => tester.binding.setSurfaceSize(null));
-     library.packs
-       ..clear()
-       ..add(
--          const PackMeta(id: _pack, title: 'Article pack', kind: 'reference'));
-+        const PackMeta(id: _pack, title: 'Article pack', kind: 'reference'),
-+      );
-     store.settings['libQuick'] = false;
-     store.settings['libFont'] = 1.8;
-     await open(tester, textScale: 2);
-@@ -152,38 +179,58 @@ void main() {
+@@ -221,6 +223,116 @@ void main() {
      expect(tester.takeException(), isNull);
    });
  
--  testWidgets('reader restoration: sections collapse independently',
--      (tester) async {
-+  testWidgets('reader restoration: sections collapse independently', (
-+    tester,
-+  ) async {
-     await tester.binding.setSurfaceSize(const Size(600, 1200));
-     addTearDown(() => tester.binding.setSurfaceSize(null));
-     await open(tester);
-     final intro = find.text(_intro, findRichText: true);
-     final heading = find.text('Clinical sections', findRichText: true);
-     final paragraph = find.text(
--        'Clinical paragraph number 0. Review these synthetic observations independently.',
--        findRichText: true);
--    expect(intro.hitTestable(), findsOneWidget,
--        reason: 'The first section starts open');
--    expect(heading.hitTestable(), findsOneWidget,
--        reason: 'The second heading remains visible');
--    expect(paragraph.hitTestable(), findsNothing,
--        reason: 'READER_RESTORE_COLLAPSE: later sections start closed');
-+      'Clinical paragraph number 0. Review these synthetic observations independently.',
-+      findRichText: true,
-+    );
-+    expect(
-+      intro.hitTestable(),
-+      findsOneWidget,
-+      reason: 'The first section starts open',
-+    );
-+    expect(
-+      heading.hitTestable(),
-+      findsOneWidget,
-+      reason: 'The second heading remains visible',
-+    );
-+    expect(
-+      paragraph.hitTestable(),
-+      findsNothing,
-+      reason: 'READER_RESTORE_COLLAPSE: later sections start closed',
-+    );
-     await tester.tap(heading.hitTestable());
-     await tester.pumpAndSettle();
--    expect(paragraph.hitTestable(), findsOneWidget,
--        reason: 'READER_RESTORE_COLLAPSE: tapping opens the second section');
--    expect(intro.hitTestable(), findsOneWidget,
--        reason: 'The first section stays open when the second opens');
-+    expect(
-+      paragraph.hitTestable(),
-+      findsOneWidget,
-+      reason: 'READER_RESTORE_COLLAPSE: tapping opens the second section',
-+    );
-+    expect(
-+      intro.hitTestable(),
-+      findsOneWidget,
-+      reason: 'The first section stays open when the second opens',
-+    );
-     await tester.tap(heading.hitTestable());
-     await tester.pumpAndSettle();
--    expect(paragraph.hitTestable(), findsNothing,
--        reason: 'Tapping again closes only the second section');
-+    expect(
-+      paragraph.hitTestable(),
-+      findsNothing,
-+      reason: 'Tapping again closes only the second section',
-+    );
-     expect(tester.takeException(), isNull);
-   });
- 
--
--  testWidgets('reader restoration: outline opens collapsed search target',
--      (tester) async {
-+  testWidgets('reader restoration: outline opens collapsed search target', (
-+    tester,
-+  ) async {
-     await tester.binding.setSurfaceSize(const Size(600, 1200));
-     addTearDown(() => tester.binding.setSurfaceSize(null));
-     await open(tester);
-@@ -193,24 +240,35 @@ void main() {
-     expect(search, findsOneWidget);
-     await tester.enterText(search, 'Clinical sections');
-     await tester.pumpAndSettle();
--    expect(find.byKey(const ValueKey('reader_outline_result_0')), findsOneWidget);
-+    expect(
-+      find.byKey(const ValueKey('reader_outline_result_0')),
-+      findsOneWidget,
-+    );
-     await tester.tap(find.byKey(const ValueKey('reader_outline_result_0')));
-     await tester.pumpAndSettle();
--    expect(find.text('Clinical paragraph number 0. Review these synthetic observations independently.',
--        findRichText: true).hitTestable(), findsOneWidget);
-+    expect(
-+      find
-+          .text(
-+            'Clinical paragraph number 0. Review these synthetic observations independently.',
-+            findRichText: true,
-+          )
-+          .hitTestable(),
-+      findsOneWidget,
-+    );
-     expect(tester.takeException(), isNull);
-   });
- 
--
--  testWidgets('reader restoration: expand and collapse all source sections',
--      (tester) async {
-+  testWidgets('reader restoration: expand and collapse all source sections', (
-+    tester,
-+  ) async {
-     await tester.binding.setSurfaceSize(const Size(600, 1200));
-     addTearDown(() => tester.binding.setSurfaceSize(null));
-     await open(tester);
-     final button = find.byKey(const ValueKey('reader_expand_all'));
-     final paragraph = find.text(
--        'Clinical paragraph number 0. Review these synthetic observations independently.',
--        findRichText: true);
-+      'Clinical paragraph number 0. Review these synthetic observations independently.',
-+      findRichText: true,
-+    );
-     expect(paragraph.hitTestable(), findsNothing);
-     await tester.tap(button);
-     await tester.pumpAndSettle();
-@@ -221,16 +279,135 @@ void main() {
-     expect(tester.takeException(), isNull);
-   });
- 
--  test('neighbors follow declared chapters and within-chapter source order',
--      () async {
--    expect(await library.bookNeighbors(_pack, 0),
--        [(2, 'Previous topic', true), (1, 'Next topic', false)]);
--    expect(await library.bookNeighbors(_pack, 2), [(0, 'Sample topic', false)]);
--    expect(await library.bookNeighbors(_pack, 1), [(0, 'Sample topic', true)]);
 +  testWidgets('reader study hub records a review and opens focus mode', (
 +    tester,
 +  ) async {
@@ -1318,94 +1009,8 @@ index 7e9437c..80e52af 100644
 +    await tester.pumpAndSettle();
 +    expect(tester.widget<ArticleScreen>(find.byType(ArticleScreen)).index, 1);
 +    expect(tester.takeException(), isNull);
-   });
- 
-+  test(
-+    'neighbors follow declared chapters and within-chapter source order',
-+    () async {
-+      expect(await library.bookNeighbors(_pack, 0), [
-+        (2, 'Previous topic', true),
-+        (1, 'Next topic', false),
-+      ]);
-+      expect(await library.bookNeighbors(_pack, 2), [
-+        (0, 'Sample topic', false),
-+      ]);
-+      expect(await library.bookNeighbors(_pack, 1), [
-+        (0, 'Sample topic', true),
-+      ]);
-+    },
-+  );
++  });
 +
-   test('Markdown metadata round-trips with legacy and malformed values', () {
--    const source = '# Overview\n\n### Clinical observations\n'
-+    const source =
-+        '# Overview\n\n### Clinical observations\n'
-         'Before the table with **bold** and *italic*.\n'
-         '  \n\n| Column A | Column B |\n| --- | --- |\n| 0.5 mg/kg | ≤40% |\n'
-         'After the table with × and ±.';
-@@ -240,41 +417,45 @@ void main() {
-     final clinical = copy.sections.last;
-     expect(clinical.headingLevel, 3);
-     expect(
--        clinical.text.substring(0, clinical.tables.single.after!).trimRight(),
--        'Before the table with **bold** and *italic*.');
-+      clinical.text.substring(0, clinical.tables.single.after!).trimRight(),
-+      'Before the table with **bold** and *italic*.',
-+    );
-     expect(clinical.tables.single.rows.last, ['0.5 mg/kg', '≤40%']);
-     final legacy = LibArticle.fromJson({
-       't': 'Old',
-       's': [
--        {'h': 'Legacy', 't': 'Preserve text.', 'hl': -5}
--      ]
-+        {'h': 'Legacy', 't': 'Preserve text.', 'hl': -5},
-+      ],
-     });
-     expect(legacy.sections.single.headingLevel, 1);
-     expect(legacy.sections.single.text, 'Preserve text.');
-   });
- 
--  testWidgets('wide mixed-language table scrolls without overflow at 200%',
--      (tester) async {
-+  testWidgets('wide mixed-language table scrolls without overflow at 200%', (
-+    tester,
-+  ) async {
-     await tester.binding.setSurfaceSize(const Size(340, 720));
-     addTearDown(() => tester.binding.setSurfaceSize(null));
--    await tester.pumpWidget(MaterialApp(
--      theme: ThemeData.dark(),
--      home: MediaQuery(
--        data: const MediaQueryData(textScaler: TextScaler.linear(2)),
--        child: const Scaffold(
--          body: Directionality(
--            textDirection: TextDirection.ltr,
--            child: ComfortTable(
--              table: LibTable('Table', [
--                ['الأول', 'Second column', 'Third column'],
--                ['0.5 mg/kg', 'قيمة عربية طويلة مع 5 mg/dL', '≤40% ± 5'],
--              ]),
--              scale: 1.6,
-+    await tester.pumpWidget(
-+      MaterialApp(
-+        theme: ThemeData.dark(),
-+        home: MediaQuery(
-+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-+          child: const Scaffold(
-+            body: Directionality(
-+              textDirection: TextDirection.ltr,
-+              child: ComfortTable(
-+                table: LibTable('Table', [
-+                  ['الأول', 'Second column', 'Third column'],
-+                  ['0.5 mg/kg', 'قيمة عربية طويلة مع 5 mg/dL', '≤40% ± 5'],
-+                ]),
-+                scale: 1.6,
-+              ),
-             ),
-           ),
-         ),
-       ),
--    ));
-+    );
-     expect(find.text('0.5 mg/kg'), findsOneWidget);
-     expect(find.byType(Scrollbar), findsOneWidget);
-     expect(tester.takeException(), isNull);
+   test('neighbors follow declared chapters and within-chapter source order',
+       () async {
+     expect(await library.bookNeighbors(_pack, 0),
