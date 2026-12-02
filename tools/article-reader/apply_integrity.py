@@ -23,8 +23,9 @@ def apply(root, archive):
     verify_base(archive)
     parser = root / "lib/book_text.dart"
     tidy = root / "lib/book_tidy.dart"
+    lib_text = root / "lib/lib_text.dart"
     with zipfile.ZipFile(archive) as z:
-        for path in (parser, tidy):
+        for path in (parser, tidy, lib_text):
             if path.read_bytes() != z.read(path.relative_to(root).as_posix()):
                 raise RuntimeError(f"Unexpected extracted source: {path}")
     original = parser.read_text(encoding="utf-8")
@@ -46,6 +47,33 @@ def apply(root, archive):
 List<String> splitLongParagraph(String text, {int max = 330, int minLong = 420}) => [text];
 
 """)
+    # Keep every source block visible and parse only when the source text changes.
+    updated = replace_once(updated, "import 'i18n.dart';\n", "")
+    updated = replace_once(updated, """  static const int _firstPart = 10;
+  bool _all = false;""", """  late List<BookBlock> _blocks = parseBookText(widget.text);
+
+  @override
+  void didUpdateWidget(covariant BookBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.text != widget.text) _blocks = parseBookText(widget.text);
+  }""")
+    start = updated.index("    // paragraphs become short blocks;")
+    end = updated.index("    Widget wrap(", start)
+    updated = replace_once(updated, updated[start:end], """    final shown = _blocks;
+    bool hit(String t) => focus.isNotEmpty && normQuote(t).contains(focus);
+""")
+    start = updated.index("        if (cut)\n")
+    end = updated.index("      ]),", start)
+    updated = replace_once(updated, updated[start:end], "")
+    updated = replace_once(updated, """/// One section of a book: the blocks of [parseBookText], long paragraphs cut into short blocks, the sentence being
+/// looked for highlighted. A long section shows its first part and a button for the rest.""", """/// One complete book section; the source blocks remain visible in their original order.""")
+    original_lib = lib_text.read_text(encoding="utf-8")
+    # Only protect dotted clinical abbreviations immediately before a parenthetical
+    # expansion; a genuine sentence after an abbreviation must remain separate.
+    anchor = r"      .replaceAllMapped(RegExp(r'(\d)\.(\d)')"
+    clinical = r"""      .replaceAllMapped(RegExp(r'\b(i\.v|i\.m|p\.o|s\.c|s\.q|b\.i\.d|t\.i\.d|q\.i\.d|p\.r\.n|q\.d|q\.o\.d)\.(?=\s+\()', caseSensitive: false), (m) => '${m[1]}\u0001')
+"""
+    updated_lib = replace_once(original_lib, anchor, clinical + anchor)
     original_tidy = tidy.read_text(encoding="utf-8")
     tail = original_tidy.index("LibArticle tidyBookArticle(")
     new_tidy = """import 'library.dart';
@@ -59,13 +87,14 @@ List<LibSection> tidyBookSections(List<LibSection> src) => [...src];
 """ + original_tidy[tail:]
     parser.write_text(updated, encoding="utf-8")
     tidy.write_text(new_tidy, encoding="utf-8")
+    lib_text.write_text(updated_lib, encoding="utf-8")
 
 
 def pack(root, archive, output):
     verify_base(archive)
     if output.resolve() == archive.resolve():
         raise RuntimeError("Refusing to overwrite the authoritative source")
-    changed = {"lib/book_text.dart", "lib/book_tidy.dart"}
+    changed = {"lib/book_text.dart", "lib/book_tidy.dart", "lib/lib_text.dart"}
     with zipfile.ZipFile(archive) as old, zipfile.ZipFile(output, "w") as new:
         for entry in old.infolist():
             payload = (root / entry.filename).read_bytes() if entry.filename in changed else old.read(entry)
