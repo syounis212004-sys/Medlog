@@ -2,6 +2,7 @@
 import hashlib
 import sys
 import zipfile
+from copy import copy
 from pathlib import Path
 
 BASE = "e5770f3710c73ccd3b3295b1b2c290bd69786874fc66854533f4077cacd315dc"
@@ -132,7 +133,7 @@ def main():
             output.comment = original.comment
             for item in original.infolist():
                 data = changed[item.filename] if item.filename in changed else original.read(item.filename)
-                output.writestr(item, data)
+                output.writestr(copy(item), data)
         with zipfile.ZipFile(dst) as candidate:
             if candidate.testzip() is not None or candidate.namelist() != original.namelist():
                 raise ValueError("Invalid candidate archive")
