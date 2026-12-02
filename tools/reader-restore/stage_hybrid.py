@@ -8,6 +8,8 @@ from pathlib import Path
 BASE = "e5770f3710c73ccd3b3295b1b2c290bd69786874fc66854533f4077cacd315dc"
 SOURCE = "lib/screens_article.dart"
 TEST = "test/article_reader_navigation_test.dart"
+BOOK = "lib/book_text.dart"
+INTEGRITY = "test/article_content_integrity_test.dart"
 
 
 def replace_once(text, old, new):
@@ -269,6 +271,45 @@ class _OutlineSheetState extends State<_OutlineSheet> {
     return text
 
 
+
+def patch_book_text(text):
+    # Only explicit labels qualify; the literal clinical text is not changed.
+    text = replace_once(text,
+        "    Widget buildBlock(int k, BookBlock b) {",
+        """    Widget clinicalParagraph(BookBlock b) {
+      final paragraph = m.Text.rich(
+        TextSpan(children: _readerSpans(b.text, bodyStyle, cs.primary)),
+        textAlign: TextAlign.start,
+      );
+      final label = b.text.trimLeft().split(RegExp(r'[:：]')).first.trim().toLowerCase();
+      final kind = switch (label) {
+        'warning' || 'caution' || 'تحذير' || 'تنبيه' => 'warning',
+        'definition' || 'تعريف' => 'definition',
+        'dosage' || 'dose' || 'الجرعة' || 'جرعة' => 'dosage',
+        _ => '',
+      };
+      if (kind.isEmpty || !RegExp(r'[:：]').hasMatch(b.text)) return paragraph;
+      final accent = kind == 'warning' ? cs.error
+          : kind == 'dosage' ? cs.tertiary : cs.primary;
+      return Container(
+        key: ValueKey('book_callout_$kind'),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(12),
+          border: BorderDirectional(start: BorderSide(color: accent, width: 4)),
+        ),
+        child: paragraph,
+      );
+    }
+
+    Widget buildBlock(int k, BookBlock b) {""")
+    text = replace_once(text,
+        "BookKind.para => wrap(m.Text.rich(TextSpan(children: _readerSpans(b.text, bodyStyle, cs.primary)), textAlign: align), hit(bookBlockText(b))),",
+        "BookKind.para => wrap(clinicalParagraph(b), hit(bookBlockText(b))),")
+    return text
+
+
 def main():
     src, dst = map(Path, sys.argv[1:3])
     if src.resolve() == dst.resolve():
@@ -284,6 +325,11 @@ def main():
             SOURCE: patch_source(original.read(SOURCE).decode("utf-8")).encode("utf-8"),
             TEST: replace_once(original.read(TEST).decode("utf-8"), anchor,
                                regression + anchor).encode("utf-8"),
+            BOOK: patch_book_text(original.read(BOOK).decode("utf-8")).encode("utf-8"),
+            INTEGRITY: replace_once(original.read(INTEGRITY).decode("utf-8"),
+                "    test('repeated meaningful standalone lines survive book parsing', () {",
+                Path(__file__).with_name("content_regression.dart.inc").read_text(encoding="utf-8") +
+                "    test('repeated meaningful standalone lines survive book parsing', () {").encode("utf-8"),
         }
         with zipfile.ZipFile(dst, "w") as output:
             output.comment = original.comment
