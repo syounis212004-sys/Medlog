@@ -1,0 +1,80 @@
+name: Hybrid reader recovery preflight
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/hybrid-reader/**'
+      - '.github/workflows/hybrid-reader-recovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hybrid-reader-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  hybrid-reader-regression:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'fix/hybrid-reader-restoration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate source archive and query Graphify
+        run: |
+          echo 'e5770f3710c73ccd3b3295b1b2c290bd69786874fc66854533f4077cacd315dc  medlog.zip' | sha256sum -c -
+          python -m pip install 'graphifyy[sql]==0.9.121'
+          python tools/knowledge/build_graph.py
+          graphify query 'ArticleScreen _ReadingBlock _SecCard _readingList _renderSource BookBody' --budget 900
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Extract exact source and stage regression test
+        run: |
+          unzip -tq medlog.zip
+          mkdir -p "$RUNNER_TEMP/hybrid-reader"
+          unzip -q medlog.zip -d "$RUNNER_TEMP/hybrid-reader"
+          python tools/hybrid-reader/stage_recovery.py test "$RUNNER_TEMP/hybrid-reader" medlog.zip
+      - name: RED - reproduce missing section card
+        run: |
+          cd "$RUNNER_TEMP/hybrid-reader"
+          flutter pub get
+          set +e
+          flutter test test/article_reader_navigation_test.dart --plain-name 'source heading is a reversible section card and search reopens it' --reporter expanded > "$RUNNER_TEMP/hybrid-red.log" 2>&1
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/hybrid-red.log"
+          test "$status" -ne 0
+          grep -q 'HYBRID_RED_SECTION_CARD' "$RUNNER_TEMP/hybrid-red.log"
+      - name: Apply guarded recovery candidate
+        run: python tools/hybrid-reader/stage_recovery.py apply "$RUNNER_TEMP/hybrid-reader" medlog.zip
+      - name: GREEN - analyze and test all source
+        run: |
+          cd "$RUNNER_TEMP/hybrid-reader"
+          dart format lib/screens_article.dart test/article_reader_navigation_test.dart
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test --reporter expanded
+      - name: Package tested source candidate (no publishing)
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import os, zipfile
+          root = Path(os.environ['RUNNER_TEMP']) / 'hybrid-reader'
+          output = Path(os.environ['RUNNER_TEMP']) / 'medlog-hybrid-reader-candidate.zip'
+          with zipfile.ZipFile('medlog.zip') as old, zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as new:
+              for entry in old.infolist():
+                  data = (root / entry.filename).read_bytes() if entry.filename in ('lib/screens_article.dart', 'test/article_reader_navigation_test.dart') else old.read(entry)
+                  new.writestr(entry, data)
+          PY
+          cd "$RUNNER_TEMP"
+          unzip -tq medlog-hybrid-reader-candidate.zip
+          sha256sum medlog-hybrid-reader-candidate.zip > medlog-hybrid-reader-candidate.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medlog-hybrid-reader-candidate
+          path: |
+            ${{ runner.temp }}/medlog-hybrid-reader-candidate.zip
+            ${{ runner.temp }}/medlog-hybrid-reader-candidate.sha256
+          if-no-files-found: error
