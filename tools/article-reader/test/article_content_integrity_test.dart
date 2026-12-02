@@ -13,6 +13,26 @@ void main() {
           4, reason: 'READER_RED_REPEAT_PARSE');
     });
 
+    test('standalone numerical medical values are not page furniture', () {
+      final blocks = parseBookText('120\n\n0\n\n95');
+      expect(blocks.map((b) => b.text).join('\n'), '120\n0\n95',
+          reason: 'READER_RED_NUMERIC_VALUES');
+    });
+
+    test('ambiguous line-end clinical compound keeps its hyphen', () {
+      final blocks = parseBookText('Treatment with a beta-\nblocker may be considered.');
+      expect(blocks.map((b) => b.text).join(' '),
+          'Treatment with a beta-blocker may be considered.',
+          reason: 'READER_RED_CLINICAL_HYPHEN');
+    });
+
+    test('long original paragraph is not artificially fragmented', () {
+      final paragraph = List.filled(12,
+          'Review the clinical context before choosing a treatment.').join(' ');
+      expect(splitLongParagraph(paragraph), [paragraph],
+          reason: 'READER_RED_PARAGRAPH_FRAGMENTATION');
+    });
+
     test('identical warnings in different margin notes survive', () {
       const warning = 'Do not administer this medicine if contraindicated.';
       final source = <LibSection>[
