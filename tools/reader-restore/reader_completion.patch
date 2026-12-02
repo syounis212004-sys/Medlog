@@ -1,0 +1,881 @@
+diff --git a/lib/book_text.dart b/lib/book_text.dart
+index 68bc212..d59b785 100644
+--- a/lib/book_text.dart
++++ b/lib/book_text.dart
+@@ -31,6 +31,7 @@ final RegExp _keyFactRe = RegExp(r'^KEY\s*FACT\b[:\s]*');
+ final RegExp _mnemonicRe = RegExp(r'^MNEMONIC\b[:\s]*');
+ bool _isMarker(String t) => _keyFactRe.hasMatch(t) || _mnemonicRe.hasMatch(t);
+ 
++final _numberedBullet = RegExp(r'^(?:[0-9A-Za-z]{1,2}[.)]|[ivxlcdmIVXLCDM]{2,6}[.)]|\([0-9A-Za-z]{1,6}\))\s+');
+ final RegExp _bulletRe = RegExp(r'^([•▪▸◦●■·\-\*–]|\d{1,2}[.)]|\((?:[A-Za-z]|\d{1,2}|[ivxlcdmIVXLCDM]{2,6})\)|[A-Za-z][.)]|[ivxlcdmIVXLCDM]{2,6}[.)])\s+');
+ final RegExp _explicitHeading = RegExp(r'^(#{1,4})\s+(\S.*)$');
+ final RegExp _sentenceEnd = RegExp(r'[.!?:;)\]"”’]$');
+@@ -291,10 +292,11 @@ class BookBody extends StatefulWidget {
+   final String text;
+   final double scale;
+   final String focus;
++  final List<String> highlights;
+   final List<BookBlock>? blocks;
+   final int? blockIndex;
+   final bool reflow;
+-  const BookBody(this.text, {super.key, required this.scale, this.focus = '', this.blocks, this.blockIndex, this.reflow = true});
++  const BookBody(this.text, {super.key, required this.scale, this.focus = '', this.highlights = const [], this.blocks, this.blockIndex, this.reflow = true});
+ 
+   @override
+   State<BookBody> createState() => _BookBodyState();
+@@ -319,16 +321,55 @@ class _BookBodyState extends State<BookBody> {
+     final focus = widget.focus;
+     final shown = widget.blocks ?? _blocks;
+     bool hit(String t) => focus.isNotEmpty && normQuote(readerPlainText(t)).contains(focus);
+-    Widget wrap(Widget child, bool flash, {double bottom = 12}) => Container(
++    List<InlineSpan> styled(String text, TextStyle style) {
++      final spans = _readerSpans(text, style, cs.primary);
++      if (widget.highlights.isEmpty) return spans;
++      final plain = spans.map((span) => span.toPlainText()).join();
++      final ranges = <(int, int)>[];
++      for (final quote in widget.highlights) {
++        final start = plain.indexOf(quote);
++        if (start >= 0) ranges.add((start, start + quote.length));
++      }
++      if (ranges.isEmpty) return spans;
++      var offset = 0;
++      final result = <InlineSpan>[];
++      for (final span in spans.cast<TextSpan>()) {
++        final value = span.text!;
++        final end = offset + value.length;
++        final cuts = <int>{offset, end};
++        for (final (start, stop) in ranges) {
++          if (start > offset && start < end) cuts.add(start);
++          if (stop > offset && stop < end) cuts.add(stop);
++        }
++        final sorted = cuts.toList()..sort();
++        for (var i = 1; i < sorted.length; i++) {
++          final start = sorted[i - 1];
++          final marked = ranges.any((range) => start >= range.$1 && start < range.$2);
++          result.add(TextSpan(
++            text: value.substring(start - offset, sorted[i] - offset),
++            style: marked ? span.style?.copyWith(backgroundColor: cs.secondaryContainer) : span.style,
++          ));
++        }
++        offset = end;
++      }
++      return result;
++    }
++
++    Widget wrap(Widget child, bool flash, {double bottom = 12, bool markBlock = true}) => Container(
+           margin: EdgeInsets.only(bottom: bottom),
+           
+-          decoration: flash ? BoxDecoration(color: cs.tertiary.withAlpha(60), borderRadius: BorderRadius.circular(8)) : null,
++          decoration: flash || (markBlock && widget.highlights.isNotEmpty)
++              ? BoxDecoration(
++                color: flash ? cs.tertiary.withAlpha(60) : cs.secondary.withAlpha(44),
++                borderRadius: BorderRadius.circular(8),
++              )
++              : null,
+           child: child,
+         );
+     final bodyStyle = (base ?? const TextStyle()).copyWith(fontSize: fs, height: 1.5, color: cs.onSurface);
+     Widget clinicalParagraph(BookBlock b) {
+       final paragraph = m.Text.rich(
+-        TextSpan(children: _readerSpans(b.text, bodyStyle, cs.primary)),
++        TextSpan(children: styled(b.text, bodyStyle)),
+         textAlign: TextAlign.start,
+       );
+       final label = b.text.trimLeft().split(RegExp(r'[:：]')).first.trim().toLowerCase();
+@@ -379,8 +420,9 @@ class _BookBodyState extends State<BookBody> {
+                 Padding(
+                   padding: EdgeInsetsDirectional.only(start: 18.0 * b.level),
+                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+-                    Padding(
+-                      padding: EdgeInsetsDirectional.only(top: fs * 0.5, end: 10, start: 4),
++                    if (!_numberedBullet.hasMatch(b.text))
++                      Padding(
++                        padding: EdgeInsetsDirectional.only(top: fs * 0.5, end: 10, start: 4),
+                       child: b.level == 0
+                           ? Container(width: 6, height: 6, decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle))
+                           : Container(width: 7, height: 2, color: cs.outline),
+@@ -389,8 +431,8 @@ class _BookBodyState extends State<BookBody> {
+                       child: m.Text.rich(
+                         TextSpan(
+                           children: (b.level == 0 && k + 1 < shown.length && shown[k + 1].kind == BookKind.bullet && shown[k + 1].level > 0)
+-                              ? [TextSpan(text: b.text, style: bodyStyle.copyWith(fontWeight: FontWeight.w800, color: cs.primary))]
+-                              : _readerSpans(b.text, bodyStyle, cs.primary),
++                              ? styled(b.text, bodyStyle.copyWith(fontWeight: FontWeight.w800, color: cs.primary))
++                              : styled(b.text, bodyStyle),
+                         ),
+                         textAlign: align,
+                       ),
+@@ -398,6 +440,7 @@ class _BookBodyState extends State<BookBody> {
+                   ]),
+                 ),
+                 hit(bookBlockText(b)),
++                markBlock: false,
+                 bottom: (k + 1 < shown.length && shown[k + 1].kind == BookKind.bullet && shown[k + 1].level > b.level) ? 3 : 8),
+             BookKind.keyFact => wrap(
+                 Container(
+@@ -464,7 +507,7 @@ class _BookBodyState extends State<BookBody> {
+                   ),
+                 ),
+                 hit(bookBlockText(b))),
+-            BookKind.para => wrap(clinicalParagraph(b), hit(bookBlockText(b))),
++            BookKind.para => wrap(clinicalParagraph(b), hit(bookBlockText(b)), markBlock: false),
+           },
+       );
+     }
+diff --git a/lib/data.dart b/lib/data.dart
+index fceb41c..7dcfff7 100644
+--- a/lib/data.dart
++++ b/lib/data.dart
+@@ -413,7 +413,7 @@ class AppStore extends ChangeNotifier {
+   static const List<String> kExtraLists = [
+     'replays', 'feedback', 'tasks', 'pearls', 'achievements', 'reflections', 'qi',
+     'evidence', 'assessments', 'skillgoals', 'imaging', 'review', 'scenarios', 'encounters',
+-    'libfav', 'libnotes', 'libcards', 'quizlog',
++    'libfav', 'libnotes', 'libhighlights', 'libcards', 'quizlog',
+     // study tools: focus sessions, knowledge gaps, the mistake notebook
+     'studysessions', 'studygaps', 'quizmistakes',
+     // AI study layer: question bank + logs, viva sessions, guideline checks, gradings, weak-spot memory, lessons, case of the day
+diff --git a/lib/i18n_ar.dart b/lib/i18n_ar.dart
+index 74f53c2..2c19626 100644
+--- a/lib/i18n_ar.dart
++++ b/lib/i18n_ar.dart
+@@ -3010,6 +3010,19 @@ const Map<String, String> kAr = {
+   'Your plans have nothing due today. Add a task below, or create a plan in My plan.': 'لا شيء مستحق اليوم في خططك. أضف مهمة بالأسفل أو أنشئ خطة من "خطتي".',
+   'Only your own plans and tasks appear here. Ticking a chapter or an exam item here also ticks it in its plan.': 'تظهر هنا خططك ومهامك أنت فقط. تعليم فصل أو بند امتحان هنا يعلّمه في خطته أيضاً.',
+   'Study this topic': 'ادرس هذا الموضوع',
++  'Reader appearance': 'مظهر العارض',
++  'Sepia': 'ورقي دافئ',
++  'AMOLED': 'أسود AMOLED',
++  'Focus reading': 'قراءة دون تشتيت',
++  'Mark as reviewed': 'وضع علامة تمت المراجعة',
++  '{n} of {total} topics reviewed': 'تمت مراجعة {n} من {total} موضوعًا',
++  'Reader notebook': 'دفتر القراءة',
++  'Highlights': 'التظليلات',
++  'Select a passage to save a highlight.': 'حدّد نصًا لحفظ تظليل.',
++  'Delete highlight': 'حذف التظليل',
++  'Save highlight': 'حفظ التظليل',
++  'Highlight saved': 'تم حفظ التظليل',
++  'Select text within one unique paragraph to highlight it.': 'حدّد نصًا ضمن فقرة واحدة غير مكررة لتظليلها.',
+   'Understand': 'افهم',
+   'Management steps': 'خطوات العلاج',
+   'Memory aid': 'حيلة للحفظ',
+diff --git a/lib/screens_article.dart b/lib/screens_article.dart
+index 64b9d47..85776f0 100644
+--- a/lib/screens_article.dart
++++ b/lib/screens_article.dart
+@@ -24,6 +24,7 @@ import 'focus_session.dart';
+ import 'recall_screen.dart';
+ import 'screens_quiz.dart';
+ import 'sheet_widgets.dart';
++import 'theme.dart' show buildTheme, paletteById, kArFonts, kEnFonts;
+ import 'ui.dart';
+ import 'widgets.dart';
+ import 'ph.dart';
+@@ -131,8 +132,13 @@ class _ArticleScreenState extends State<ArticleScreen> {
+   late final TextEditingController _note = TextEditingController();
+   Timer? _noteTimer;
+   String _selected = '';
++  Map<String, List<String>> _markedRows = const {};
+   /// Reading mode: no bars, larger text, the reading time on top.
+   bool _calm = false;
++  bool _wasOriginal = true;
++  bool _wasFull = false;
++  bool _openingNeighbor = false;
++  String _articleKey = '';
+   List<_Sec> _secs = const [];
+   String _label = '';
+   Sheet? _single;
+@@ -169,11 +175,10 @@ class _ArticleScreenState extends State<ArticleScreen> {
+       _note.text = noteFor(widget.packId, a.title);
+       final p = library.pack(widget.packId);
+       _minutes = _readMinutes(a);
+-      if (_book) {
+-        final duplicates = library.titlesSync(widget.packId).where((title) => title == a.title);
+-        final suffix = duplicates.length > 1 ? '|${widget.index}' : '';
+-        _posKey = '${widget.packId}|${a.title}$suffix';
+-      }
++      final duplicates = library.titlesSync(widget.packId).where((title) => title == a.title);
++      final suffix = duplicates.length > 1 ? '|${widget.index}' : '';
++      _articleKey = '${widget.packId}|${a.title}$suffix';
++      if (_book) _posKey = _articleKey;
+       _prepareSource(a);
+       final label = sheetLabel(widget.packId, a.title, source: a.source, packKind: p?.kind ?? '', packTitle: p?.title ?? '');
+       _label = label;
+@@ -202,7 +207,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
+   /// Picks the sheet (single or combined) and the section cards for the current mode.
+   void _applyMode() {
+     final article = _a;
+-    if (article != null && !_book && !_showSource) {
++    if (article != null && !_showSource) {
+       _single ??= sheetFor('s|${widget.packId}|${widget.index}', [SheetSrc(_label, article)],
+         hideCaptions: store.libCaptions);
+     }
+@@ -464,13 +469,16 @@ class _ArticleScreenState extends State<ArticleScreen> {
+ 
+   void _savePos() {
+     final first = _firstVisible;
+-    if (!_book || _a == null || first == null || _restoring) return;
++    if (!_book || !_showSource || _sourceStart < 0 || first == null || _restoring) return;
+     final saved = store.settings['bookPos'];
+     final map = <String, dynamic>{if (saved is Map) ...Map<String, dynamic>.from(saved)};
+     final index = first.index - _sourceStart;
+     final row = index < 0 || _visibleSource.isEmpty
+         ? null
+         : _visibleSource[index.clamp(0, _visibleSource.length - 1)];
++    final previous = map[_posKey];
++    if (previous is Map && previous['id'] == row?.id &&
++        previous['section'] == row?.section) return;
+     map.remove(_posKey);
+     map[_posKey] = {'id': row?.id, 'section': row?.section};
+     if (map.length > 60) map.remove(map.keys.first);
+@@ -591,11 +599,102 @@ class _ArticleScreenState extends State<ArticleScreen> {
+     }
+   }
+ 
++  List<J> get _highlights => [
++    for (final item in store.listOf('libhighlights'))
++      if (item['article'] == _articleKey) item,
++  ];
++
++  Future<void> _saveHighlight(String quote) async {
++    final text = quote.trim();
++    if (text.isEmpty) return;
++    final exact = normQuote(text);
++    final matches = _visibleSource.where((row) =>
++      row.blocks != null && normQuote(row.text).contains(exact)).take(2).toList();
++    if (exact.isEmpty || matches.length != 1 ||
++        normQuote(matches.single.text).indexOf(exact) != normQuote(matches.single.text).lastIndexOf(exact)) {
++      snack(context, tr('Select text within one unique paragraph to highlight it.'));
++      return;
++    }
++    final row = matches.single;
++    if (_highlights.any((item) => item['row'] == row.id && item['quote'] == text)) return;
++    await store.upsertExtra('libhighlights', {
++      'id': newId('lh'),
++      'article': _articleKey,
++      'row': row.id,
++      'quote': text,
++    });
++    if (mounted) snack(context, tr('Highlight saved'));
++  }
++
++  Future<void> _openNotebook(LibArticle article) async {
++    final rowId = await showModalBottomSheet<String>(
++      context: context,
++      isScrollControlled: true,
++      showDragHandle: true,
++      builder: (context) => SafeArea(
++        child: Padding(
++          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
++          child: ListenableBuilder(
++            listenable: store,
++            builder: (context, _) => ListView(
++              shrinkWrap: true,
++              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
++              children: [
++                ListTile(
++                  title: Text('Reader notebook',
++                    style: Theme.of(context).textTheme.titleLarge),
++                  subtitle: m.Text(article.title),
++                ),
++                TextField(
++                  controller: _note, minLines: 3, maxLines: 8,
++                  onChanged: _onNote,
++                  decoration: InputDecoration(labelText: tr('Your notes (kept on this phone)')),
++                ),
++                const SizedBox(height: 12),
++                Text('Highlights', style: Theme.of(context).textTheme.titleMedium),
++                if (_highlights.isEmpty) Text('Select a passage to save a highlight.'),
++                for (final item in _highlights)
++                  ListTile(
++                    title: m.Text('${item['quote']}',
++                      textDirection: textDirectionFor('${item['quote']}')),
++                    onTap: _source.any((row) => row.id == item['row'])
++                      ? () => Navigator.pop(context, item['row'] as String) : null,
++                    trailing: IconButton(
++                      tooltip: tr('Delete highlight'),
++                      icon: const Icon(Icons.delete_outline),
++                      onPressed: () => store.removeExtra('libhighlights', item['id'] as String),
++                    ),
++                  ),
++              ],
++            ),
++          ),
++        ),
++      ),
++    );
++    if (!mounted || rowId == null) return;
++    setState(() {
++      _original = true;
++      _forceFull = true;
++      _clearMatches();
++      _applyMode();
++    });
++    _jumpSource(rowId);
++  }
++
+   Widget _menuFor(BuildContext ctx, SelectableRegionState state, LibArticle a) {
+     return AdaptiveTextSelectionToolbar.buttonItems(
+       anchors: state.contextMenuAnchors,
+       buttonItems: [
+         ...state.contextMenuButtonItems,
++        if (_showSource)
++          ContextMenuButtonItem(
++            label: tr('Save highlight'),
++            onPressed: () {
++              final quote = _selected;
++              ContextMenuController.removeAny();
++              _saveHighlight(quote);
++            },
++          ),
+         ContextMenuButtonItem(
+           label: tr('Save as pearl'),
+           onPressed: () {
+@@ -629,10 +728,226 @@ class _ArticleScreenState extends State<ArticleScreen> {
+     return (words / 200).ceil().clamp(1, 999);
+   }
+ 
++  void _setFocus(bool value) {
++    if (_calm == value) return;
++    setState(() {
++      if (value) {
++        _wasOriginal = _original;
++        _wasFull = _forceFull;
++        _original = true;
++        _forceFull = true;
++      } else {
++        _original = _wasOriginal;
++        _forceFull = _wasFull;
++      }
++      _calm = value;
++      _clearMatches();
++      _applyMode();
++    });
++  }
++
++  Future<void> _openStudy(LibArticle article) async {
++    final action = await showModalBottomSheet<String>(
++      context: context,
++      isScrollControlled: true,
++      showDragHandle: true,
++      builder: (ctx) => ListenableBuilder(
++        listenable: store,
++        builder: (context, _) {
++          final topics = _reviewedTopics;
++          final reviewed = topics[_articleKey];
++          final total = library.pack(widget.packId)?.count ?? 0;
++          final completed = topics.keys.where((key) => key.startsWith('${widget.packId}|')).length;
++          final count = completed.clamp(0, total);
++          return SafeArea(
++            child: SingleChildScrollView(
++              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
++              child: Column(mainAxisSize: MainAxisSize.min, children: [
++                ListTile(
++                  title: Text('Study this topic',
++                    style: Theme.of(context).textTheme.titleLarge),
++                  subtitle: m.Text(article.title),
++                ),
++                if (total > 0)
++                  Padding(
++                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
++                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
++                      m.Text(trp('{n} of {total} topics reviewed', {'n': count, 'total': total})),
++                      const SizedBox(height: 6),
++                      LinearProgressIndicator(value: count / total),
++                    ]),
++                  ),
++                ListTile(
++                  key: const ValueKey('reader_reviewed'),
++                  leading: Icon(reviewed == null
++                      ? Icons.check_circle_outline : Icons.check_circle),
++                  title: Text(reviewed == null ? 'Mark as reviewed' : 'Reviewed'),
++                  subtitle: reviewed == null ? null : m.Text(reviewed),
++                  onTap: _toggleReviewed,
++                ),
++                for (final (id, label, icon) in [
++                  ('full', 'Full article', AppIcons.article),
++                  ('review', 'Review', AppIcons.learn),
++                  ('focusMode', 'Focus reading', Ph.bookOpenText),
++                  ('blurt', 'Write what I remember', Ph.notePencil),
++                  ('quiz', 'Test myself on this topic', AppIcons.quiz),
++                  ('card', 'Make a review card', AppIcons.flashcards),
++                  ('focus', 'Start a focus session', AppIcons.bolt),
++                  if (Ai.enabled) ('aitools', 'Explain with AI', AppIcons.ai),
++                ])
++                  ListTile(
++                    key: id == 'focusMode' ? const ValueKey('reader_focus_mode') : null,
++                    leading: Icon(icon),
++                    title: Text(label),
++                    onTap: () => Navigator.pop(ctx, id),
++                  ),
++              ]),
++            ),
++          );
++        },
++      ),
++    );
++    if (mounted && action != null) await _readerAction(action, article);
++  }
++
++  Map<String, String> get _reviewedTopics {
++    final stored = store.settings['readerReviewed'];
++    return {
++      if (stored is Map)
++        for (final entry in stored.entries)
++          if (entry.key is String && entry.value is String)
++            entry.key as String: entry.value as String,
++    };
++  }
++
++  Future<void> _toggleReviewed() async {
++    final reviewed = _reviewedTopics;
++    if (reviewed.remove(_articleKey) == null) reviewed[_articleKey] = todayStr();
++    await store.setLook('readerReviewed', reviewed);
++  }
++
++  Future<void> _readerAction(String action, LibArticle article) async {
++    switch (action) {
++      case 'full':
++      case 'review':
++        if (_showSource) _savePos();
++        setState(() {
++          _forceFull = true;
++          _original = action == 'full';
++          _clearMatches();
++          _applyMode();
++        });
++        if (_original) {
++          _restorePos();
++        } else {
++          _ensureSiblings();
++          _jumpWhenBuilt(() => _studyLeadRow);
++        }
++      case 'focusMode':
++        _setFocus(true);
++      case 'blurt':
++        await Navigator.push(context, MaterialPageRoute<void>(
++          builder: (_) => RecallScreen(packId: widget.packId, index: widget.index)));
++      case 'quiz':
++        await Navigator.push(context, MaterialPageRoute<void>(
++          builder: (_) => QuizScreen(packId: widget.packId,
++            query: _cleanForQuiz(article.title), autoStart: true)));
++      case 'card':
++        await _addDefinitionCard(article);
++      case 'focus':
++        await Navigator.push(context, MaterialPageRoute<void>(
++          builder: (_) => FocusSessionScreen(title: stripSource(article.title),
++            ref: '${widget.packId}|${widget.index}')));
++      case 'aitools':
++        showArticleAiTools(context, widget.packId, widget.index, article, selected: _selected);
++    }
++  }
++
++  Future<void> _openAppearance() => showModalBottomSheet<void>(
++    context: context,
++    isScrollControlled: true,
++    showDragHandle: true,
++    builder: (context) => SafeArea(
++      child: ListenableBuilder(
++        listenable: store,
++        builder: (context, _) => SingleChildScrollView(
++          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
++          child: Column(mainAxisSize: MainAxisSize.min, children: [
++            ListTile(title: Text('Reader appearance',
++              style: Theme.of(context).textTheme.titleLarge)),
++            _appearanceOptions('Appearance', 'readerTheme', 'system', const [
++              ('system', 'System'), ('light', 'Light'), ('dark', 'Dark'),
++              ('sepia', 'Sepia'), ('amoled', 'AMOLED'),
++            ]),
++            _appearanceOptions('Arabic font', 'readerArabicFont', store.fontAr,
++              [for (final font in kArFonts) (font.id, font.label)]),
++            _appearanceOptions('English font', 'readerEnglishFont', store.fontEn,
++              [for (final font in kEnFonts) (font.id, font.label)]),
++            ListTile(
++              title: Text('Text size'),
++              subtitle: Slider(
++                min: 0.85, max: 1.5, divisions: 13,
++                label: '${(store.libFontScale * 100).round()}%',
++                value: store.libFontScale,
++                onChanged: (value) => store.setLook('libFont', value),
++              ),
++            ),
++          ]),
++        ),
++      ),
++    ),
++  );
++
++  Widget _appearanceOptions(String title, String key, String fallback,
++      List<(String, String)> options) {
++    final selected = store.settings[key] ?? fallback;
++    return Padding(
++      padding: const EdgeInsets.only(bottom: 12),
++      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
++        Text(title),
++        Wrap(spacing: 8, runSpacing: 4, children: [
++          for (final (value, label) in options)
++            ChoiceChip(
++              label: Text(label),
++              selected: selected == value,
++              onSelected: (_) => store.setLook(key, value),
++            ),
++        ]),
++      ]),
++    );
++  }
++
++  ThemeData _readerTheme(ThemeData app) {
++    final mode = store.settings['readerTheme'];
++    final ar = store.settings['readerArabicFont'] as String? ?? store.fontAr;
++    final en = store.settings['readerEnglishFont'] as String? ?? store.fontEn;
++    if ((mode == null || mode == 'system') && ar == store.fontAr && en == store.fontEn) {
++      return app;
++    }
++    final brightness = switch (mode) {
++      'light' || 'sepia' => Brightness.light,
++      'dark' || 'amoled' => Brightness.dark,
++      _ => app.brightness,
++    };
++    final theme = buildTheme(paletteById(store.paletteId), brightness,
++      amoled: mode == 'amoled' || ((mode == null || mode == 'system') && store.amoled),
++      arabic: isAr, arFont: ar, enFont: en);
++    if (mode != 'sepia') return theme;
++    const paper = Color(0xFFF8EBD5);
++    return theme.copyWith(
++      scaffoldBackgroundColor: paper,
++      colorScheme: theme.colorScheme.copyWith(
++        surface: paper,
++        surfaceContainerLow: const Color(0xFFF4E4CA),
++        surfaceContainer: const Color(0xFFEEDCC0),
++      ),
++    );
++  }
++
+   Widget _calmBar(LibArticle a) => SafeArea(
+         bottom: false,
+         child: Row(children: [
+-          IconButton(key: const ValueKey('calm_close'), tooltip: tr('Leave reading mode'), icon: const Icon(AppIcons.close), onPressed: () => setState(() => _calm = false)),
++          IconButton(key: const ValueKey('calm_close'), tooltip: tr('Leave reading mode'), icon: const Icon(AppIcons.close), onPressed: () => _setFocus(false)),
+           Expanded(child: m.Text(a.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
+           m.Text(trp('{n} min read', {'n': _minutes}), key: const ValueKey('calm_time'), style: Theme.of(context).textTheme.labelMedium),
+           const SizedBox(width: 12),
+@@ -640,18 +955,36 @@ class _ArticleScreenState extends State<ArticleScreen> {
+       );
+ 
+   @override
+-  Widget build(BuildContext context) {
++  Widget build(BuildContext context) => ListenableBuilder(
++    listenable: store,
++    builder: (context, _) => Theme(
++      data: _readerTheme(Theme.of(context)),
++      child: Builder(builder: _buildReader),
++    ),
++  );
++
++  Widget _buildReader(BuildContext context) {
+     final theme = Theme.of(context);
++    final compact = MediaQuery.sizeOf(context).width < 430 ||
++        MediaQuery.textScalerOf(context).scale(1) > 1.5;
+     final a = _a;
++    _markedRows = {};
++    for (final item in _highlights) {
++      final row = item['row'];
++      final quote = item['quote'];
++      if (row is String && quote is String && quote.isNotEmpty) {
++        (_markedRows[row] ??= []).add(quote);
++      }
++    }
+     final p = library.pack(widget.packId);
+     final fav = a != null && isFavorite(widget.packId, a.title);
+     final bodyW = _missing
+           ? Center(child: Text('Could not open this article.'))
+           : a == null
+               ? const Center(child: CircularProgressIndicator())
+-              : ListenableBuilder(
+-                  listenable: store,
+-                  builder: (context, _) => SelectionArea(
++              : GestureDetector(
++                  onHorizontalDragEnd: _neighbors.isEmpty ? null : _swipeNeighbor,
++                  child: SelectionArea(
+                     onSelectionChanged: (SelectedContent? c) => _selected = c?.plainText ?? '',
+                     contextMenuBuilder: (ctx, state) => _menuFor(ctx, state, a),
+                     child: Center(
+@@ -670,7 +1003,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
+             IconButton(key: const ValueKey('article_find'), tooltip: tr('Find in this article'), icon: Icon(_findOpen ? AppIcons.close : AppIcons.search), onPressed: _toggleFind),
+           if (a != null && !_quick && (_showSource ? _source.any((row) => row.heading != null) : _secs.isNotEmpty))
+             IconButton(key: const ValueKey('reader_outline'), tooltip: tr('Contents'), icon: const Icon(Ph.listBullets), onPressed: _openOutline),
+-          if (a != null)
++          if (a != null && !compact)
+             IconButton(
+               tooltip: tr('Read later'),
+               icon: Icon(isInReadingList(widget.packId, a.title) ? PhFill.bookmarkSimple : Ph.bookmarkSimple),
+@@ -681,7 +1014,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
+                 if (mounted) snack(context, now ? tr('Added to your reading list.') : tr('Removed from your reading list.'));
+               },
+             ),
+-          if (a != null)
++          if (a != null && !compact)
+             IconButton(
+               tooltip: tr('Favorite'),
+               icon: Icon(fav ? AppIcons.starFill : AppIcons.star, color: fav ? Sem.star : null),
+@@ -693,14 +1026,16 @@ class _ArticleScreenState extends State<ArticleScreen> {
+           if (a != null)
+             MenuSheetButton<String>(
+               onSelected: (v) async {
+-                if (v == 'blurt') {
+-                  Navigator.push(context, MaterialPageRoute<void>(builder: (_) => RecallScreen(packId: widget.packId, index: widget.index)));
+-                } else if (v == 'focus') {
+-                  Navigator.push(context, MaterialPageRoute<void>(builder: (_) => FocusSessionScreen(title: stripSource(a.title), ref: '${widget.packId}|${widget.index}')));
+-                } else if (v == 'calm') {
+-                  setState(() => _calm = true);
+-                } else if (v == 'card') {
+-                  await _addDefinitionCard(a);
++                if (v == 'appearance') {
++                  await _openAppearance();
++                } else if (v == 'study') {
++                  await _openStudy(a);
++                } else if (v == 'favorite') {
++                  await toggleFavorite(widget.packId, a.title);
++                } else if (v == 'later') {
++                  final saved = await toggleReadingList(widget.packId, a.title);
++                  if (mounted) snack(context, tr(saved
++                      ? 'Added to your reading list.' : 'Removed from your reading list.'));
+                 } else if (v == 'ref') {
+                   final dup = store.listOf('evidence').any((e) => e['title'] == a.title && e['source'] == (p?.source ?? ''));
+                   if (!dup) {
+@@ -718,43 +1053,32 @@ class _ArticleScreenState extends State<ArticleScreen> {
+                     });
+                   }
+                   if (mounted) snack(context, dup ? tr('Already in your references.') : tr('Saved to your references.'));
+-                } else if (v == 'quiz') {
+-                  final word = _cleanForQuiz(a.title);
+-                  Navigator.push(context, MaterialPageRoute(builder: (_) => QuizScreen(packId: widget.packId, query: word, autoStart: true)));
+                 } else if (v == 'ask') {
+                   Navigator.push(context, MaterialPageRoute(builder: (_) => AskReferencesScreen(packId: widget.packId, index: widget.index, articleTitle: a.title)));
+                 } else if (v == 'gallery' && _imgList.isNotEmpty) {
+                   Navigator.push(context, MaterialPageRoute<void>(builder: (_) =>
+                     ImageViewerScreen(images: _imgList, index: 0)));
+                 } else if (v == 'notes') {
+-                  await showModalBottomSheet<void>(
+-                    context: context, isScrollControlled: true, showDragHandle: true,
+-                    builder: (ctx) => SafeArea(
+-                      child: Padding(
+-                        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
+-                        child: TextField(
+-                          controller: _note, minLines: 3, maxLines: 8,
+-                          onChanged: _onNote,
+-                          decoration: InputDecoration(labelText: tr('Your notes (kept on this phone)')),
+-                        ),
+-                      ),
+-                    ),
+-                  );
+-                } else if (v == 'aitools') {
+-                  showArticleAiTools(context, widget.packId, widget.index, a, selected: _selected);
++                  await _openNotebook(a);
+                 } else if (v == 'online') {
+                   Navigator.push(context, MaterialPageRoute(builder: (_) => BrowserScreen(title: a.title, url: a.url)));
++                } else {
++                  await _readerAction(v, a);
+                 }
+               },
+               actions: [
++                MenuAction('study', tr('Study this topic'), AppIcons.learn),
++                MenuAction('appearance', tr('Reader appearance'), Icons.text_fields),
++                if (compact) MenuAction('later', tr('Read later'), Ph.bookmarkSimple),
++                if (compact) MenuAction('favorite', tr('Favorite'), fav ? AppIcons.starFill : AppIcons.star),
+                 if (Ai.enabled) MenuAction('aitools', tr('Explain with AI'), AppIcons.ai),
+                 MenuAction('ask', tr('Ask about this article'), AppIcons.ai),
+                 MenuAction('quiz', tr('Test myself on this topic'), AppIcons.quiz),
+                 MenuAction('blurt', tr('Write what I remember'), Ph.notePencil),
+-                MenuAction('notes', tr('My notes on this article'), AppIcons.notes),
++                MenuAction('notes', tr('Reader notebook'), AppIcons.notes),
+                 if (_imgList.isNotEmpty) MenuAction('gallery', tr('Image details'), Icons.photo_library_outlined),
+                 MenuAction('focus', tr('Start a focus session'), AppIcons.bolt),
+-                MenuAction('calm', tr(_calm ? 'Leave reading mode' : 'Reading mode'), Ph.bookOpenText),
++                MenuAction('focusMode', tr('Focus reading'), Ph.bookOpenText),
+                 MenuAction('card', tr('Make a review card'), AppIcons.flashcards),
+                 MenuAction('ref', tr('Save to my references'), Ph.bookmarkSimple),
+                 if (a.url.startsWith('https://en.wikipedia.org/')) MenuAction('online', tr('Open the full online page'), AppIcons.web),
+@@ -775,9 +1099,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
+           : null,
+       body: _calm && a != null ? Column(children: [_calmBar(a), Expanded(child: bodyW)]) : bodyW,
+     );
+-    if (!_calm) return scaffold;
+-    final mq = MediaQuery.of(context);
+-    return MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(mq.textScaler.scale(1.0) * 1.15)), child: scaffold);
++    return scaffold;
+   }
+ 
+   String _cleanForQuiz(String t) {
+@@ -835,15 +1157,15 @@ class _ArticleScreenState extends State<ArticleScreen> {
+       itemBuilder: (context, index) {
+         if (marker < 0 || index < marker) return widgets[index];
+         if (index >= marker + source.length) return widgets[index - source.length + 1];
+-        return _renderSource(source[index - marker]);
++        return _renderSource(context, source[index - marker]);
+       },
+     );
+   }
+ 
+-  Widget _renderSource(_ReadingBlock row) {
++  Widget _renderSource(BuildContext context, _ReadingBlock row) {
+     final theme = Theme.of(context);
+     final color = theme.colorScheme;
+-    final scale = store.libFontScale * (store.libBold ? 1.1 : 1.0);
++    final scale = store.libFontScale * (store.libBold ? 1.1 : 1.0) * (_calm ? 1.15 : 1);
+     final active = _activeHit == row.id;
+     final textDirection = textDirectionFor(row.text) ?? row.direction ?? Directionality.of(context);
+     final blocks = row.blocks;
+@@ -855,7 +1177,8 @@ class _ArticleScreenState extends State<ArticleScreen> {
+         key: ValueKey(row.id),
+         textDirection: textDirection,
+         child: BookBody(row.text, blocks: blocks, blockIndex: row.blockIndex,
+-          scale: scale, focus: active ? _hiQuote : ''),
++          scale: scale, focus: active ? _hiQuote : '',
++          highlights: _markedRows[row.id] ?? const []),
+       );
+     } else {
+       final heading = row.heading!;
+@@ -896,7 +1219,18 @@ class _ArticleScreenState extends State<ArticleScreen> {
+       if (image.section.trim().isNotEmpty && image.section.trim().toLowerCase() == heading) image];
+   }
+ 
++  void _swipeNeighbor(DragEndDetails details) {
++    final speed = details.primaryVelocity ?? 0;
++    if (speed.abs() < 300 || _selected.isNotEmpty || _findOpen) return;
++    final rtl = Directionality.of(context) == TextDirection.rtl;
++    final previous = rtl ? speed < 0 : speed > 0;
++    final neighbor = _neighbors.where((entry) => entry.$3 == previous).firstOrNull;
++    if (neighbor != null) _openNeighbor(neighbor.$1);
++  }
++
+   void _openNeighbor(int index) {
++    if (_openingNeighbor) return;
++    _openingNeighbor = true;
+     _savePos();
+     Navigator.pushReplacement(context, MaterialPageRoute<void>(
+       builder: (_) => ArticleScreen(packId: widget.packId, index: index),
+@@ -929,13 +1263,13 @@ class _ArticleScreenState extends State<ArticleScreen> {
+     final glance = _quick ? (_glance ??= buildGlance(a)) : const <GlanceItem>[];
+     _inDoseCard = (sheet != null && look.callouts && store.libShowTables) ? sheet.doseTables.toSet() : const {};
+     return [
+-      Align(
++      if (!_calm) Align(
+         alignment: AlignmentDirectional.centerStart,
+         child: Padding(
+           padding: const EdgeInsets.only(bottom: 8),
+           child: FilledButton.tonalIcon(
+             key: const ValueKey('article_study'),
+-            onPressed: () => showArticleAiTools(context, widget.packId, widget.index, a, selected: _selected),
++            onPressed: () => _openStudy(a),
+             icon: const Icon(AppIcons.learn, size: 18),
+             label: Text('Study this topic'),
+           ),
+@@ -996,7 +1330,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
+           ),
+           child: _Para(definition, scale: scale * 1.05, bold: true),
+         ),
+-      if (!_book) Padding(
++      if (!_book && !_calm) Padding(
+         padding: const EdgeInsets.only(top: 6, bottom: 4),
+         child: SegmentedButton<bool>(
+           direction: MediaQuery.textScalerOf(context).scale(1) > 1.5
+@@ -1018,7 +1352,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
+           },
+         ),
+       ),
+-      if (!_book && !_quick)
++      if (!_book && !_quick && !_calm)
+         Padding(
+           padding: const EdgeInsets.only(bottom: 4),
+           child: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+@@ -1143,7 +1477,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
+       ],
+       if (!_quick && sheet != null)
+         for (final part in sheet.lead) Padding(padding: const EdgeInsets.only(top: 6), child: SheetPartView(part: part, look: look, tablesFor: (pt) => _tablesList(pt.tables, scale))),
+-      if (_showSource && _source.isNotEmpty)
++      if (_showSource && _source.isNotEmpty && !_calm)
+         Align(
+           alignment: AlignmentDirectional.centerEnd,
+           child: TextButton.icon(
+@@ -1352,7 +1686,10 @@ class _TableCardState extends State<_TableCard> {
+                   tooltip: tr('Full screen'),
+                   visualDensity: VisualDensity.compact,
+                   icon: const Icon(Ph.arrowsOut),
+-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TableViewerScreen(table: t))),
++                  onPressed: () => Navigator.push(context, MaterialPageRoute<void>(
++                    builder: (_) => Theme(data: theme,
++                      child: TableViewerScreen(table: t, scale: widget.scale)),
++                  )),
+                 ),
+               AnimatedRotation(turns: open ? 0.5 : 0, duration: animOn(context) ? const Duration(milliseconds: 200) : Duration.zero, child: const Padding(padding: EdgeInsets.all(8), child: Icon(Ph.caretDown))),
+             ]),
+@@ -1462,10 +1799,13 @@ class _ComfortTableState extends State<ComfortTable> {
+           child: IgnorePointer(
+             child: Align(
+               alignment: Alignment.centerRight,
+-              child: Container(
++              child: SizedBox(
+                 width: 22,
++                height: double.infinity,
++                child: DecoratedBox(
+                 decoration: BoxDecoration(
+                   gradient: LinearGradient(colors: [theme.colorScheme.surface.withAlpha(0), theme.colorScheme.surface.withAlpha(230)]),
++                  ),
+                 ),
+               ),
+             ),
+@@ -1549,7 +1889,8 @@ class TableGrid extends StatelessWidget {
+ /// Full-screen table: pinch to zoom, drag to move around.
+ class TableViewerScreen extends StatelessWidget {
+   final LibTable table;
+-  const TableViewerScreen({super.key, required this.table});
++  final double scale;
++  const TableViewerScreen({super.key, required this.table, this.scale = 1});
+ 
+   @override
+   Widget build(BuildContext context) {
+@@ -1565,7 +1906,7 @@ class TableViewerScreen extends StatelessWidget {
+             minScale: 0.4,
+             maxScale: 4,
+             boundaryMargin: const EdgeInsets.all(120),
+-            child: Padding(padding: const EdgeInsets.all(8), child: SelectionArea(child: TableGrid(table: table, maxCell: 320))),
++            child: Padding(padding: const EdgeInsets.all(8), child: SelectionArea(child: TableGrid(table: table, scale: scale, maxCell: 320))),
+           ),
+         ),
+       ),
+diff --git a/test/article_reader_navigation_test.dart b/test/article_reader_navigation_test.dart
+index 7e9437c..385f511 100644
+--- a/test/article_reader_navigation_test.dart
++++ b/test/article_reader_navigation_test.dart
+@@ -221,6 +221,30 @@ void main() {
+     expect(tester.takeException(), isNull);
+   });
+ 
++  testWidgets('reader study hub records a review and opens focus mode',
++      (tester) async {
++    await open(tester);
++    await tester.tap(find.byKey(const ValueKey('article_study')));
++    await tester.pumpAndSettle();
++    expect(find.text('Write what I remember'), findsOneWidget);
++    await tester.runAsync(() async {
++      await tester.tap(find.byKey(const ValueKey('reader_reviewed')));
++      await tester.pump();
++      await store.saveSettings();
++    });
++    await tester.pumpAndSettle();
++    expect((store.settings['readerReviewed'] as Map)['$_pack|Sample topic'], isA<String>());
++    await tester.tap(find.byKey(const ValueKey('reader_focus_mode')));
++    await tester.pumpAndSettle();
++    expect(find.byKey(const ValueKey('calm_close')), findsOneWidget);
++    expect(find.byKey(const ValueKey('article_find')), findsNothing);
++    expect(find.text(_intro, findRichText: true), findsOneWidget);
++    await tester.tap(find.byKey(const ValueKey('calm_close')));
++    await tester.pumpAndSettle();
++    expect(find.byKey(const ValueKey('article_find')), findsOneWidget);
++    expect(tester.takeException(), isNull);
++  });
++
+   test('neighbors follow declared chapters and within-chapter source order',
+       () async {
+     expect(await library.bookNeighbors(_pack, 0),

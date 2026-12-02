@@ -1,6 +1,8 @@
 """Stage the hybrid reader candidate from the exact known base; never publish."""
 import hashlib
+import subprocess
 import sys
+import tempfile
 import zipfile
 from copy import copy
 from pathlib import Path
@@ -10,6 +12,7 @@ SOURCE = "lib/screens_article.dart"
 TEST = "test/article_reader_navigation_test.dart"
 BOOK = "lib/book_text.dart"
 INTEGRITY = "test/article_content_integrity_test.dart"
+COMPLETION = (SOURCE, TEST, BOOK, "lib/data.dart", "lib/i18n_ar.dart")
 
 
 def replace_once(text, old, new):
@@ -310,6 +313,20 @@ def patch_book_text(text):
     return text
 
 
+def apply_completion(original, changed):
+    """Apply the reviewed Flutter diff to the staged restoration files."""
+    patch = Path(__file__).with_name("reader_completion.patch").resolve()
+    with tempfile.TemporaryDirectory(prefix="medlog-reader-") as directory:
+        root = Path(directory)
+        for path in COMPLETION:
+            target = root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(changed[path] if path in changed else original.read(path))
+        subprocess.run(["git", "apply", "--no-index", str(patch)], cwd=root, check=True)
+        for path in COMPLETION:
+            changed[path] = (root / path).read_bytes()
+
+
 def main():
     src, dst = map(Path, sys.argv[1:3])
     if src.resolve() == dst.resolve():
@@ -331,6 +348,7 @@ def main():
                 Path(__file__).with_name("content_regression.dart.inc").read_text(encoding="utf-8") +
                 "    test('repeated meaningful standalone lines survive book parsing', () {").encode("utf-8"),
         }
+        apply_completion(original, changed)
         with zipfile.ZipFile(dst, "w") as output:
             output.comment = original.comment
             for item in original.infolist():
