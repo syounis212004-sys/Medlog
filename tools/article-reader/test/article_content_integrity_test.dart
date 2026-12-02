@@ -53,6 +53,53 @@ void main() {
       expect(find.byKey(const ValueKey('book_more')), findsNothing);
     });
 
+
+    test('explicit headings preserve four source levels and body order', () {
+      final blocks = parseBookText(
+        '# Overview\nClinical context without punctuation\n## Assessment\n'
+        '### Tests\n#### Interpretation\nReview the results.');
+      expect(blocks.map((b) => b.kind).toList(), [
+        BookKind.heading, BookKind.para, BookKind.heading,
+        BookKind.heading, BookKind.heading, BookKind.para,
+      ], reason: 'READER_RED_HEADING_LEVELS');
+      expect(blocks.where((b) => b.kind == BookKind.heading).map((b) => b.level),
+          [1, 2, 3, 4], reason: 'READER_RED_HEADING_LEVELS');
+      expect(blocks.map((b) => b.text), [
+        'Overview', 'Clinical context without punctuation', 'Assessment',
+        'Tests', 'Interpretation', 'Review the results.',
+      ], reason: 'READER_RED_HEADING_LEVELS');
+    });
+
+    test('explicit heading is not absorbed by a list or margin note', () {
+      final blocks = parseBookText(
+        '• Review the context\n## Assessment\n'
+        'KEY FACT Check the result\n### Follow-up\nReview again.');
+      expect(blocks.map((b) => b.kind), [
+        BookKind.bullet, BookKind.heading, BookKind.keyFact,
+        BookKind.heading, BookKind.para,
+      ], reason: 'READER_RED_HEADING_BOUNDARY');
+      expect(blocks[1].text, 'Assessment');
+      expect(blocks[3].text, 'Follow-up');
+    });
+
+    testWidgets('Arabic headings retain direction and visual hierarchy',
+        (tester) async {
+      await tester.pumpWidget(MaterialApp(home: Scaffold(
+        body: SingleChildScrollView(child: BookBody(
+          '# التشخيص\n## التقييم\n### الفحوصات\n#### المتابعة\n'
+          'تجب مراجعة الحالة السريرية كاملة.', scale: 1.5)),
+      )));
+      final first = find.text('التشخيص');
+      final fourth = find.text('المتابعة');
+      expect(first, findsOneWidget, reason: 'READER_RED_HEADING_RTL');
+      expect(fourth, findsOneWidget, reason: 'READER_RED_HEADING_RTL');
+      expect(Directionality.of(tester.element(first)), TextDirection.rtl);
+      expect(tester.widget<Text>(first).style!.fontSize!,
+          greaterThan(tester.widget<Text>(fourth).style!.fontSize!),
+          reason: 'READER_RED_HEADING_RTL');
+      expect(tester.takeException(), isNull);
+    });
+
     test('identical warnings in different margin notes survive', () {
       const warning = 'Do not administer this medicine if contraindicated.';
       final source = <LibSection>[
