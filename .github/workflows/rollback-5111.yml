@@ -1,0 +1,56 @@
+name: Prepare exact Medlog rollback 5.11.1
+on:
+  push:
+    branches: [fix/rollback-5.11.1]
+    paths: ['.github/workflows/rollback-5111.yml']
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore original source and change only version metadata
+        run: |
+          git show da79a02b11e6dc28a8fb5813f30c0d3d09c9079a:medlog.zip > "$RUNNER_TEMP/original.zip"
+          python3 - <<'PY'
+          import hashlib, os, zipfile
+          from pathlib import Path
+          original = Path(os.environ['RUNNER_TEMP']) / 'original.zip'
+          assert hashlib.sha256(original.read_bytes()).hexdigest() == '92f3b3c3ae6a44f003a31da696d9bf2466dbc92926759c7f74df79e397e81303'
+          changes = {
+              'pubspec.yaml': (b'version: 5.10.11+109', b'version: 5.11.1+111'),
+              'lib/data.dart': (b"const String kAppVersion = '5.10.11';", b"const String kAppVersion = '5.11.1';"),
+          }
+          with zipfile.ZipFile(original) as src, zipfile.ZipFile('medlog.zip', 'w') as dst:
+              assert src.testzip() is None
+              assert len(src.namelist()) == len(set(src.namelist()))
+              assert set(changes).issubset(src.namelist())
+              dst.comment = src.comment
+              for info in src.infolist():
+                  data = src.read(info.filename)
+                  if info.filename in changes:
+                      old, new = changes[info.filename]
+                      assert data.count(old) == 1, info.filename
+                      data = data.replace(old, new)
+                  dst.writestr(info, data)
+          with zipfile.ZipFile(original) as src, zipfile.ZipFile('medlog.zip') as dst:
+              assert dst.testzip() is None
+              assert src.namelist() == dst.namelist()
+              actual = {n for n in src.namelist() if src.read(n) != dst.read(n)}
+              assert actual == set(changes), actual
+              for n, (old, new) in changes.items():
+                  assert dst.read(n) == src.read(n).replace(old, new)
+              print('Verified', len(dst.namelist()), 'entries; only version metadata changed:', sorted(actual))
+          PY
+          sha256sum medlog.zip
+      - name: Commit verified source only to preparation branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add medlog.zip
+          git commit -m "Restore exact 5.10.11 application with version 5.11.1"
+          git push origin HEAD:refs/heads/fix/rollback-5.11.1
