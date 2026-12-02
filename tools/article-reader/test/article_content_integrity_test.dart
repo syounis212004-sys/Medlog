@@ -153,6 +153,33 @@ void main() {
           isTrue, reason: 'READER_RED_FULL_CONTRAST');
     });
 
+    testWidgets('reading text stays centered and readable at wide and narrow widths',
+        (tester) async {
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      const paragraph = 'Clinical context must remain available at every reading width.';
+      await tester.binding.setSurfaceSize(const Size(1200, 800));
+      await tester.pumpWidget(MaterialApp(home: Scaffold(
+        body: SizedBox.expand(child: SingleChildScrollView(
+          child: BookBody(paragraph, scale: 1),
+        )),
+      )));
+      final prose = find.text(paragraph, findRichText: true);
+      expect(prose, findsOneWidget);
+      final wide = tester.getRect(prose);
+      expect(wide.width, lessThanOrEqualTo(740.0),
+          reason: 'READER_RED_MAX_WIDTH');
+      expect(wide.center.dx, closeTo(600, 1));
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: Scaffold(
+        body: SizedBox.expand(child: SingleChildScrollView(
+          child: BookBody(paragraph, scale: 1.8),
+        )),
+      )));
+      expect(tester.getSize(prose).width, lessThanOrEqualTo(360.0));
+      expect(tester.getRect(prose).center.dx, closeTo(180, 1));
+      expect(tester.takeException(), isNull);
+    });
+
     test('identical warnings in different margin notes survive', () {
       const warning = 'Do not administer this medicine if contraindicated.';
       final source = <LibSection>[

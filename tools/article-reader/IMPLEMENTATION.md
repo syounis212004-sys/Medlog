@@ -12,3 +12,10 @@
 - Reviewed actual archive entries book_text.dart and screens_article.dart. Added three tests for mixed-language block direction, key fact continuation matching and full-contrast prose. Candidate patch scopes direction to each block, highlights text in note continuations and avoids dimming ordinary prose. No new dependency or changes to medical data.
 - Ruling: keep the full source paragraph at the theme onSurface contrast; explicit clinical emphasis stays. Numeric-only blocks inherit the section direction. Preserve existing preformatted table direction pending the table-specific task.
 - Status: new changes staged for RED/GREEN workflow, not verified yet. No release or archive promotion. Device, Davidson, independent review and remaining U04–U09 outstanding.
+
+## 2026-12-02 — R19 reading width candidate
+- Verified original `screens_article.dart` and `book_text.dart` from the repository ZIP; existing candidate build and RED/GREEN pipeline remain intact.
+- Added a widget regression for the 740 logical-pixel maximum, centered text, narrow phone window, large font and dark theme. The development workflow requires RED before applying the staged patch, then GREEN and full suite.
+- Staged a centered max-width prose column and article viewport (772 including 16px padding per side), using native constraints and existing scroll controller. No dependency, schema, updater, signing or production workflow changes.
+- Ruling: keep all sections, tables and images in the existing shared viewport; do not introduce a second reader. Narrow windows keep existing side padding. The wide/narrow widget regression is not yet executed, and article integration/device checks are outstanding.
+- Status: candidate only. U04/R19 partial; remaining U04–U09 and release gates outstanding. Do not publish as final.

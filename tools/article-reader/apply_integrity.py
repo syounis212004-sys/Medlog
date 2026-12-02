@@ -24,8 +24,9 @@ def apply(root, archive):
     parser = root / "lib/book_text.dart"
     tidy = root / "lib/book_tidy.dart"
     lib_text = root / "lib/lib_text.dart"
+    screen = root / "lib/screens_article.dart"
     with zipfile.ZipFile(archive) as z:
-        for path in (parser, tidy, lib_text):
+        for path in (parser, tidy, lib_text, screen):
             if path.read_bytes() != z.read(path.relative_to(root).as_posix()):
                 raise RuntimeError(f"Unexpected extracted source: {path}")
     original = parser.read_text(encoding="utf-8")
@@ -141,6 +142,42 @@ final RegExp _sentenceEnd""")
     );""")
     # A search match can occur in the continuation of a margin note.
     updated = updated.replace("hit(b.text)", "hit([b.text, ...b.lines].join(' '))")
+    # Constrain the reading line on wide windows without clipping narrow screens.
+    updated = replace_once(updated, """    return Directionality(
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final (k, b) in shown.indexed) buildBlock(k, b),
+      ]),
+    );""", """    return Align(
+      alignment: Alignment.topCenter,
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 740),
+        child: Directionality(
+          textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (k, b) in shown.indexed) buildBlock(k, b),
+          ]),
+        ),
+      ),
+    );""")
+    original_screen = screen.read_text(encoding="utf-8")
+    # Include the existing 16px side padding in the 772px outer viewport so
+    # article headings, cards, images and tables share the 740px reading column.
+    updated_screen = replace_once(original_screen, """                    child: ListView(
+                      controller: _scroll,
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+                      children: _children(context, a, p, theme),
+                    ),""", """                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 772),
+                        child: ListView(
+                          controller: _scroll,
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+                          children: _children(context, a, p, theme),
+                        ),
+                      ),
+                    ),""")
     original_lib = lib_text.read_text(encoding="utf-8")
     # Only protect dotted clinical abbreviations immediately before a parenthetical
     # expansion; a genuine sentence after an abbreviation must remain separate.
@@ -162,13 +199,14 @@ List<LibSection> tidyBookSections(List<LibSection> src) => [...src];
     parser.write_text(updated, encoding="utf-8")
     tidy.write_text(new_tidy, encoding="utf-8")
     lib_text.write_text(updated_lib, encoding="utf-8")
+    screen.write_text(updated_screen, encoding="utf-8")
 
 
 def pack(root, archive, output):
     verify_base(archive)
     if output.resolve() == archive.resolve():
         raise RuntimeError("Refusing to overwrite the authoritative source")
-    changed = {"lib/book_text.dart", "lib/book_tidy.dart", "lib/lib_text.dart"}
+    changed = {"lib/book_text.dart", "lib/book_tidy.dart", "lib/lib_text.dart", "lib/screens_article.dart"}
     with zipfile.ZipFile(archive) as old, zipfile.ZipFile(output, "w") as new:
         for entry in old.infolist():
             payload = (root / entry.filename).read_bytes() if entry.filename in changed else old.read(entry)
