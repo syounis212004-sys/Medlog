@@ -1,0 +1,10 @@
+# Hybrid reader restoration — execution ledger (2026-12-02)
+
+User-approved design: 30/30 choices, restore 5.10.11 reader interaction over 5.11.0 integrity/navigation engine, no full rollback.
+- Reference release dcbfcf99f429c38db63eacdbfcdcfdd74b5d0fb1; current release f7acb9653cf352e09b67690e2631d824fd608b52. Current graph snapshot e3e1ff8aad4a146d4460789b0e4223272d120bb1; manifest records archive SHA-256 e5770f3710c73ccd3b3295b1b2c290bd69786874fc66854533f4077cacd315dc. CI independently verifies this.
+- Inspected actual archive entries from both revisions. Old `_SecCard` survives in current source but original mode instead renders indexed rows. Restore original-mode top-level cards while retaining indexed rows and existing content integrity fixes.
+- Ruling: retain row-level lazy rendering rather than nesting hundreds of text blocks in a single widget. Only top-level source sections are staged in this first candidate; nested headings, parser refinements, study tools, styling, progress and tablet layout remain.
+- Candidate patch and new widget regression staged; workflow requires RED with a specific marker, then GREEN analysis and full suite. Preserve existing navigation/search/restore tests; keep all existing workflows and source archive unchanged. No release, version bump, signing change or publication.
+- Open state keyed by source section ID, saved with existing book position record; legacy records supported. Article-mode persistent state and nested headings remain separate tasks.
+- Skills instructions retrieved in part: Superpowers, Ponytail, Graphify, TDD/debugging and relevant Flutter/UX/review/motion skills. Local Graphify/Flutter unavailable, full skill execution and independent review not completed. CI runs pinned Graphify and Flutter. Do not assert a passing test before its recorded result.
+- Acceptance: first open, multiple open, fold/reopen, search and outline reveal targets, old logical resume and source content intact. Real device, First Aid/Davidson pack samples, visual comparison, performance and release gates remain required.
