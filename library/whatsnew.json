@@ -1,4 +1,22 @@
 {
+ "6.0.0": {
+  "en": [
+   "Reader integrity: stopped deleting repeated warnings, standalone numeric values, hyphens (beta-blocker), and distinct tables with the same caption/row count; expanded clinical abbreviations (i.v., i.m., b.i.d., p.r.n.)",
+   "Better book reading: single-section book articles now promote real headings (including sentence case) into foldable cards; full-contrast prose, per-block RTL/LTR, readable max width, full article titles (no more Pneu...), wrapped book/source chips, and Ask AI hidden while reading",
+   "Study tools right in the article: compact Study Dock (Focus, Recall, Quiz, Card), Focus toggle in reading mode, and section-level Recall",
+   "Clinical safety in calculators: missing boolean inputs are no longer counted as false — explicit Yes / No selection is required",
+   "Cleaner case PDF & stronger privacy: removed duplicate HPI opening and redundant single-item DDx, grouped matching management actions, fixed plural grammar and a/an articles, added a soft printable layout with Vitals cards and section icons, checked quick-question details and unredacted photos before image exports, and added privacy checks to Shift Handover Copy/Share",
+   "Smarter case questions & search: conditional fever sub-questions only open for relevant triggers (pain incl. dysuria/flank, respiratory, neuro, travel), stale auto-filled fields clear cleanly without touching manual text, chips wrap cleanly, and library search discards outdated slow responses"
+  ],
+  "ar": [
+   "سلامة محتوى الكتب: إيقاف حذف التحذيرات المتكررة والأرقام المنفردة والشرطات الطبية (beta-blocker) والجداول المختلفة المحتوى، وتوسيع حماية الاختصارات (i.v., i.m., b.i.d., p.r.n.)",
+   "تجربة قراءة أوضح: تحويل المقالات ذات القسم الواحد إلى بطاقات قابلة للطي (بما فيها عناوين Sentence case)، تباين كامل للنص واتجاه RTL/LTR لكل فقرة وعرض قراءة مريح، إظهار عنوان المقال كاملاً دون قصّ، التفاف أسماء الكتب والمصادر، وإخفاء زر الذكاء العائم أثناء القراءة",
+   "أدوات المذاكرة داخل المقال: شريط Study Dock السريع (تركيز، استدعاء، اختبار، بطاقة)، زر التركيز في وضع القراءة الهادئة، ودعم الاستدعاء على مستوى القسم",
+   "سلامة الحاسبات السريرية: المدخلات غير المجابة لم تعد تُحسب «لا» تلقائياً — يلزم اختيار «نعم» أو «لا» صراحةً",
+   "تقارير PDF أجمل وأكثر أماناً: إزالة تكرار افتتاحية HPI وDDx المكرر، تجميع الخطة العلاجية المتماثلة، تصحيح المطابقة النحوية وa/an، تصميم هادئ للطباعة مع بطاقات العلامات الحيوية وأيقونات الأقسام، فحص تفاصيل الأسئلة السريعة والصور غير المطموسة قبل التصدير بالصور، وتمرير تسليم المناوبة عبر بوابة الخصوصية",
+   "أسئلة حالات وبحث أذكى: إظهار الأسئلة الفرعية للحمّى فقط عند اختيار محفز مناسب، مسح النص الآلي القديم دون لمس النص اليدوي، التفاف شرائح الاختيار، ومنع تداخل نتائج البحث البطيئة القديمة"
+  ]
+ },
  "5.6.0": {
   "en": [
    "Signing in no longer needs copying and pasting codes: press \"Send request to the administrator\" and the app waits; when the administrator approves, it opens by itself",
